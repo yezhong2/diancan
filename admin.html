@@ -96,7 +96,8 @@ function render() {
     d.className = 'card' + (o._new && !o.done ? ' new' : '') + (o.done ? ' done' : '');
     var html = '<div class="head"><span class="big">' + (o.table ? '桌号 ' + esc(o.table) : '打包 / 无桌号') + '</span>' +
       (o.done ? '<span class="tag">已完成</span>' : '') + '</div>' +
-      '<div class="muted">' + new Date((o.time || 0) * 1000).toLocaleString() + ' · 单号 ' + esc(o.id) + '</div><div class="items">';
+      '<div class="muted">' + new Date((o.time || 0) * 1000).toLocaleString() + ' · 单号 ' + esc(o.id) +
+      (o.paid && !o.done ? ' · <b style="color:#e8611c">客人已付款待确认</b>' : '') + '</div><div class="items">';
     (o.items || []).forEach(function (it) {
       html += '<div class="it"><span>' + esc(it.name) + (it.note ? '（' + esc(it.note) + '）' : '') + ' ×' + it.qty + '</span><span>￥' + (it.price * it.qty) + '</span></div>';
     });
@@ -104,7 +105,7 @@ function render() {
     d.innerHTML = html;
     if (!o.done) {
       var b = document.createElement('button');
-      b.className = 'btn'; b.textContent = '这一单做完了';
+      b.className = 'btn'; b.textContent = o.paid ? '已收到款，这一单完成' : '这一单做完了';
       b.style.marginTop = '10px';
       b.onclick = function () {
         api('order_done', { id: o.id }, function (err) {
