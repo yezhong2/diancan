@@ -80,6 +80,7 @@ function renderCreate() {
     '<div class="card"><h1>扫码点餐 · 老板端</h1>' +
     '<p class="muted" style="margin-bottom:14px">先建个店，会给你一个专属二维码，客人扫码就能点菜。</p>' +
     '<div class="row"><div class="lbl">店名</div><input type="text" id="shopname" placeholder="例如 重庆川菜馆" maxlength="20"></div>' +
+    '<div class="row"><div class="lbl">邀请码（选填，填朋友店号多送 30 天）</div><input type="text" id="friendCode" placeholder="朋友的店号，例如 werikorw" maxlength="12"></div>' +
     '<button class="btn" id="createBtn">建店</button>' +
     '<button class="btn gray" id="loginBtn" style="margin-top:10px">换手机了？用店号和密码登录</button></div>';
   document.getElementById('createBtn').onclick = function () {
@@ -87,7 +88,8 @@ function renderCreate() {
     if (!name) { toast('先写个店名'); return; }
     if (busy) return; busy = true;
     var b = this; b.disabled = true; b.textContent = '建店中…';
-    api('create', { name: name }, function (err, r) {
+    var fc = document.getElementById('friendCode') ? document.getElementById('friendCode').value.trim().toLowerCase() : '';
+    api('create', { name: name, friend: fc }, function (err, r) {
       busy = false; b.disabled = false; b.textContent = '建店';
       if (err) { toast(err); return; }
       S = { shop: r.shop, token: r.token, name: r.name }; saveS();
@@ -144,6 +146,10 @@ function renderHome() {
     '<div class="code">' + esc(url) + '</div>' +
     '<button class="btn ghost" id="copyBtn" style="margin-top:10px">复制客人链接</button>' +
     '</div>' +
+    '<div class="card"><h2>会员</h2>' +
+    '<p class="muted" id="subInfo">加载中…</p>' +
+    '<button class="btn ghost" id="memberBtn">会员 / 邀请好友</button>' +
+    '</div>' +
     '<div class="card"><h2>菜单</h2>' +
     '<p class="muted" id="menuInfo">加载中…</p>' +
     '<button class="btn" id="upBtn">拍菜单照片 / 选图识别</button>' +
@@ -163,6 +169,26 @@ function renderHome() {
   document.getElementById('adminBtn').onclick = function () {
     location.href = dir + 'admin.html?s=' + S.shop + '&t=' + S.token;
   };
+  document.getElementById('memberBtn').onclick = function () {
+    if (window.AndroidApp && AndroidApp.openMember) {
+      AndroidApp.openMember(S.shop, S.token);
+    } else {
+      toast('会员和开通在 App 里操作；用浏览器打开只能看');
+    }
+  };
+  api('sub_get', {}, function (err, r) {
+    var el = document.getElementById('subInfo');
+    if (!el) return;
+    if (err) { el.textContent = '查不到会员状态'; return; }
+    var now = Math.floor(Date.now() / 1000);
+    if (r.expire > now) {
+      var d = Math.floor((r.expire - now) / 86400);
+      el.textContent = '已开通 · 还剩 ' + d + ' 天' +
+        (r.months_earned ? '（邀请赚了 ' + r.months_earned + ' 个月）' : '');
+    } else {
+      el.textContent = '未开通 · 19.9 元/月';
+    }
+  });
   document.getElementById('logoutBtn').onclick = function () {
     if (!confirm('退出后要重新用店号+密码登录，确定？')) return;
     S = {}; saveS(); render();
