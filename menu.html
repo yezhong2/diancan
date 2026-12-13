@@ -53,6 +53,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 <script>
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var SHOP = (new URLSearchParams(location.search)).get('s') || '';
+var TABLE = (new URLSearchParams(location.search)).get('t') || '';
 var DATA = null, cart = {};
 
 function api(do_, body, cb) {
@@ -173,6 +174,12 @@ document.getElementById('submit').onclick = function () {
   });
 };
 
+if (TABLE) {
+  var tb = document.getElementById('table');
+  tb.value = TABLE;
+  tb.readOnly = true;
+  tb.style.background = '#f5f5f5';
+}
 if (!SHOP) {
   fail('链接不完整：缺少店号');
 } else {
