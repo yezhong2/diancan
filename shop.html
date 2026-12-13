@@ -136,6 +136,8 @@ function renderHome() {
   var dir = location.href.replace(/[^/]*(\?.*)?$/, '');
   var url = dir + 'menu.html?s=' + S.shop;
   document.getElementById('app').innerHTML =
+    '<div id="expireTip" style="display:none;background:#fff3e9;border:1px solid #ffd9b8;border-radius:12px;padding:12px 14px;margin-bottom:12px;color:#c0561a;font-size:14px" onclick="document.getElementById(\'memberBtn\')&&document.getElementById(\'memberBtn\').click()">' +
+    '⏰ 还有 <b id="expDays">3</b> 天到期，点这里续费（19.9 元 / 月）</div>' +
     '<div class="card">' +
     '<h1>' + esc(S.name) + '</h1>' +
     '<p class="muted">店号 <b>' + S.shop + '</b> · 密码 <b>' + S.token + '</b></p>' +
@@ -205,12 +207,23 @@ function renderHome() {
     if (!el) return;
     if (err) { el.textContent = '查不到会员状态'; return; }
     var now = Math.floor(Date.now() / 1000);
+    var days = Math.floor((r.expire - now) / 86400);
+    var tip = document.getElementById('expireTip');
     if (r.expire > now) {
-      var d = Math.floor((r.expire - now) / 86400);
-      el.textContent = '已开通 · 还剩 ' + d + ' 天' +
+      el.textContent = '已开通 · 还剩 ' + days + ' 天' +
         (r.months_earned ? '（邀请赚了 ' + r.months_earned + ' 个月）' : '');
+      // 2026-12-14：剩 ≤3 天在主页顶部提醒（一人付不支持自动扣款，只能提醒 + 一键去付）
+      if (tip && days <= 3) {
+        tip.style.display = 'block';
+        var ed = document.getElementById('expDays');
+        if (ed) ed.textContent = days < 0 ? 0 : days;
+      }
     } else {
       el.textContent = '未开通 · 19.9 元/月';
+      if (tip) {
+        tip.style.display = 'block';
+        tip.innerHTML = '⏰ 试用已到期，点这里开通（19.9 元 / 月）';
+      }
     }
   });
   document.getElementById('logoutBtn').onclick = function () {
