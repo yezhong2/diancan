@@ -41,7 +41,10 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 .ok p{color:#888;font-size:14px;line-height:1.8}
 </style></head>
 <body>
-<header><h1 id="shopname">加载中…</h1><p id="hint">正在加载菜单</p></header>
+<header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+<div style="min-width:0"><h1 id="shopname">加载中…</h1><p id="hint">正在加载菜单</p></div>
+<a id="adSlot" style="display:none;flex:0 0 auto;width:76px;height:76px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.18)" href="javascript:void 0"><img id="adImg" style="width:100%;height:100%;object-fit:cover;display:block;border:0"></a>
+</div></header>
 <div class="tbl"><span>桌号</span><input id="table" placeholder="选填，例如 A3 或 3号桌"></div>
 <div class="tabwrap" id="tabs" style="display:none"></div>
 <div class="menu" id="menu"></div>
@@ -174,6 +177,21 @@ document.getElementById('submit').onclick = function () {
   });
 };
 
+// 广告位（2026-12-13）：配置在管理后台，未开启时这个位置保持空白
+api('config_get', {}, function (err, r) {
+  if (err) return;
+  var ad = ((r.config || {}).ad) || {};
+  if (!ad.on || !ad.img) return;
+  var slot = document.getElementById('adSlot');
+  var img = document.getElementById('adImg');
+  img.src = ad.img;
+  img.alt = ad.text || '';
+  if (ad.url) slot.href = ad.url;
+  slot.style.display = 'block';
+  slot.onclick = function (e) {
+    if (!ad.url) { e.preventDefault(); }
+  };
+});
 if (TABLE) {
   var tb = document.getElementById('table');
   tb.value = TABLE;
