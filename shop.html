@@ -79,7 +79,8 @@ function renderCreate() {
     '<div class="card"><h1>扫码点餐 · 老板端</h1>' +
     '<p class="muted" style="margin-bottom:14px">先建个店，会给你一个专属二维码，客人扫码就能点菜。</p>' +
     '<div class="row"><div class="lbl">店名</div><input type="text" id="shopname" placeholder="例如 重庆川菜馆" maxlength="20"></div>' +
-    '<button class="btn" id="createBtn">建店</button></div>';
+    '<button class="btn" id="createBtn">建店</button>' +
+    '<button class="btn gray" id="loginBtn" style="margin-top:10px">换手机了？用店号和密码登录</button></div>';
   document.getElementById('createBtn').onclick = function () {
     var name = document.getElementById('shopname').value.trim();
     if (!name) { toast('先写个店名'); return; }
@@ -92,6 +93,39 @@ function renderCreate() {
       render();
     });
   };
+  document.getElementById('loginBtn').onclick = renderLogin;
+}
+
+function renderLogin() {
+  document.getElementById('app').innerHTML =
+    '<div class="card"><h1>登录已有店铺</h1>' +
+    '<p class="muted" style="margin-bottom:14px">输入建店时显示的店号和密码（换手机、清缓存后用）。</p>' +
+    '<div class="row"><div class="lbl">店号</div><input type="text" id="loginShop" placeholder="8 位店号，例如 y4jv49bo" maxlength="12"></div>' +
+    '<div class="row"><div class="lbl">密码</div><input type="text" id="loginToken" placeholder="16 位密码" maxlength="24"></div>' +
+    '<button class="btn" id="doLogin">登录</button>' +
+    '<button class="btn gray" id="backBtn2" style="margin-top:10px">返回</button></div>';
+  document.getElementById('backBtn2').onclick = render;
+  document.getElementById('doLogin').onclick = function () {
+    var s = document.getElementById('loginShop').value.trim().toLowerCase();
+    var t = document.getElementById('loginToken').value.trim();
+    if (!s || !t) { toast('店号和密码都要填'); return; }
+    if (busy) return; busy = true;
+    var b = this; b.disabled = true; b.textContent = '登录中…';
+    var x = new XMLHttpRequest();
+    x.open('POST', API, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = function () {
+      busy = false; b.disabled = false; b.textContent = '登录';
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (!j) { toast('服务器返回异常'); return; }
+      if (j.ok === false) { toast(j.error || '登录失败'); return; }
+      S = { shop: j.shop, token: j.token, name: j.name }; saveS();
+      render();
+    };
+    x.onerror = function () { busy = false; b.disabled = false; b.textContent = '登录'; toast('网络错误'); };
+    x.send(JSON.stringify({ action: 'diancan', do: 'login', shop: s, token: t }));
+  };
 }
 
 function renderHome() {
@@ -100,7 +134,9 @@ function renderHome() {
   document.getElementById('app').innerHTML =
     '<div class="card">' +
     '<h1>' + esc(S.name) + '</h1>' +
-    '<p class="muted">店号 ' + S.shop + ' <span class="tag" id="menuTag">菜单加载中</span></p>' +
+    '<p class="muted">店号 <b>' + S.shop + '</b> · 密码 <b>' + S.token + '</b></p>' +
+    '<p style="font-size:12px;color:#e8611c;margin-top:4px">截图存好这一行！换手机要用店号+密码登录</p>' +
+    '<p class="muted">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
     '<div class="lbl" style="margin-top:14px">客人扫码这个二维码点菜</div>' +
     '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(url) + '">' +
     '<div class="code">' + esc(url) + '</div>' +
@@ -114,7 +150,8 @@ function renderHome() {
     '<div class="card"><h2>订单</h2>' +
     '<p class="muted">客人下单后在这里看</p>' +
     '<button class="btn" id="adminBtn">打开订单看板</button>' +
-    '</div>';
+    '</div>' +
+    '<div class="card"><button class="btn gray" id="logoutBtn">退出登录</button></div>';
   document.getElementById('copyBtn').onclick = function () {
     var i = document.createElement('textarea');
     i.value = url; document.body.appendChild(i); i.select();
@@ -123,6 +160,10 @@ function renderHome() {
   };
   document.getElementById('adminBtn').onclick = function () {
     location.href = dir + 'admin.html?s=' + S.shop + '&t=' + S.token;
+  };
+  document.getElementById('logoutBtn').onclick = function () {
+    if (!confirm('退出后要重新用店号+密码登录，确定？')) return;
+    S = {}; saveS(); render();
   };
   document.getElementById('upBtn').onclick = pickImage;
   document.getElementById('editBtn').onclick = function () {
