@@ -142,9 +142,13 @@ function renderHome() {
     '<p style="font-size:12px;color:#e8611c;margin-top:4px">截图存好这一行！换手机要用店号+密码登录</p>' +
     '<p class="muted">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
     '<div class="lbl" style="margin-top:14px">客人扫码这个二维码点菜</div>' +
-    '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(url) + '">' +
-    '<div class="code">' + esc(url) + '</div>' +
+    '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(url) + '">' +
+    '<div class="code" id="qrUrl">' + esc(url) + '</div>' +
     '<button class="btn ghost" id="copyBtn" style="margin-top:10px">复制客人链接</button>' +
+    '<div class="row" style="margin-top:18px"><div class="lbl">桌号专用码（选填）</div>' +
+    '<div style="display:flex;gap:8px"><input type="text" id="tableNo" placeholder="例如 A1 或 3号桌" maxlength="12" style="flex:1"><button class="btn" id="genQrBtn" style="width:auto;margin:0;padding:12px 18px">生成</button></div></div>' +
+    '<button class="btn" id="dlQrBtn">下载二维码</button>' +
+    '<p class="muted" style="font-size:12px;margin-top:12px;line-height:1.8">打印提示：拿这张图去<b>附近的广告店 / 打印店</b>，打印成 A5（半张 A4）大小，过塑一下贴在对应桌上。每桌生成自己的码，客人扫了自动带桌号。</p>' +
     '</div>' +
     '<div class="card"><h2>会员</h2>' +
     '<p class="muted" id="subInfo">加载中…</p>' +
@@ -160,6 +164,26 @@ function renderHome() {
     '<button class="btn" id="adminBtn">打开订单看板</button>' +
     '</div>' +
     '<div class="card"><button class="btn gray" id="logoutBtn">退出登录</button></div>';
+  var curQr = url;
+  document.getElementById('genQrBtn').onclick = function () {
+    var t = document.getElementById('tableNo').value.trim();
+    curQr = url + (t ? '&t=' + encodeURIComponent(t) : '');
+    document.getElementById('qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(curQr);
+    document.getElementById('qrUrl').textContent = curQr;
+    toast(t ? '已生成「' + t + '」的二维码' : '已切回通用码');
+  };
+  document.getElementById('dlQrBtn').onclick = function () {
+    var t = document.getElementById('tableNo').value.trim();
+    var fn = '扫码点餐_' + S.shop + (t ? '_' + t : '') + '.png';
+    var big = 'https://api.qrserver.com/v1/create-qr-code/?size=900x900&data=' + encodeURIComponent(curQr);
+    if (window.AndroidApp && AndroidApp.saveQr) {
+      AndroidApp.saveQr(big, fn);
+      toast('正在保存到相册…');
+    } else {
+      window.open(big, '_blank');
+      toast('长按图片保存到相册');
+    }
+  };
   document.getElementById('copyBtn').onclick = function () {
     var i = document.createElement('textarea');
     i.value = url; document.body.appendChild(i); i.select();
