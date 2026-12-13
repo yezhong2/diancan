@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>老板端 · 扫码点餐</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f3f5;color:#222;padding:14px 12px 90px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+h1{font-size:19px;margin-bottom:4px}
+h2{font-size:16px;margin-bottom:10px}
+.muted{color:#999;font-size:13px}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:600;margin-top:10px;background:#e8611c;color:#fff}
+.btn.ghost{background:#fff;color:#e8611c;border:1.5px solid #e8611c}
+.btn.gray{background:#f0f0f0;color:#555}
+.btn:disabled{opacity:.55}
+input[type=text],input[type=number]{width:100%;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-size:15px;outline:none;background:#fff}
+input:focus{border-color:#e8611c}
+.row{margin-bottom:10px}
+.lbl{font-size:13px;color:#888;margin-bottom:5px}
+.code{background:#f7f7f7;border-radius:8px;padding:10px;font-size:12px;word-break:break-all;color:#555;margin-top:8px}
+.qr{display:block;width:220px;height:220px;margin:12px auto}
+.cat{border:1px solid #eee;border-radius:10px;padding:10px;margin-bottom:10px}
+.catname{width:100%;border:0;border-bottom:1px solid #eee;font-size:15px;font-weight:600;padding:4px 0 8px;outline:none;margin-bottom:6px}
+.item{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.item .n{flex:1.6;border:1px solid #eee;border-radius:6px;padding:8px;font-size:14px;outline:none}
+.item .p{flex:.65;border:1px solid #eee;border-radius:6px;padding:8px;font-size:14px;outline:none}
+.item .x{border:0;background:#ffecec;color:#d33;border-radius:6px;padding:8px 10px;font-size:13px}
+.addrow{border:0;background:#f6f6f6;color:#666;border-radius:8px;padding:9px;width:100%;font-size:13px;margin-top:4px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 22px;border-radius:12px;font-size:14px;display:none;z-index:99;max-width:84%;text-align:center;line-height:1.7}
+.tag{display:inline-block;background:#fff3e9;color:#e8611c;border-radius:6px;padding:2px 8px;font-size:12px;margin-left:6px}
+.hide{display:none}
+</style></head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
+var S = {};
+var M = null;
+var busy = false;
+
+try { S = JSON.parse(localStorage.getItem('dc') || '{}'); } catch (e) { S = {}; }
+function saveS() { localStorage.setItem('dc', JSON.stringify(S)); }
+function api(do_, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', API, true);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.onload = function () {
+    var j = null;
+    try { j = JSON.parse(x.responseText); } catch (e) {}
+    if (!j) { cb('服务器返回异常'); return; }
+    if (j.ok === false) { cb(j.error || '操作失败'); return; }
+    cb(null, j);
+  };
+  x.onerror = function () { cb('网络错误'); };
+  var b = body || {};
+  b.action = 'diancan'; b.do = do_; b.shop = S.shop || ''; b.token = S.token || '';
+  x.send(JSON.stringify(b));
+}
+function toast(m, keep) {
+  var t = document.getElementById('toast');
+  t.innerHTML = m; t.style.display = 'block';
+  if (!keep) setTimeout(function () { t.style.display = 'none'; }, 2600);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function render() {
+  if (!S.shop) { renderCreate(); return; }
+  renderHome();
+}
+
+function renderCreate() {
+  document.getElementById('app').innerHTML =
+    '<div class="card"><h1>扫码点餐 · 老板端</h1>' +
+    '<p class="muted" style="margin-bottom:14px">先建个店，会给你一个专属二维码，客人扫码就能点菜。</p>' +
+    '<div class="row"><div class="lbl">店名</div><input type="text" id="shopname" placeholder="例如 重庆川菜馆" maxlength="20"></div>' +
+    '<button class="btn" id="createBtn">建店</button></div>';
+  document.getElementById('createBtn').onclick = function () {
+    var name = document.getElementById('shopname').value.trim();
+    if (!name) { toast('先写个店名'); return; }
+    if (busy) return; busy = true;
+    var b = this; b.disabled = true; b.textContent = '建店中…';
+    api('create', { name: name }, function (err, r) {
+      busy = false; b.disabled = false; b.textContent = '建店';
+      if (err) { toast(err); return; }
+      S = { shop: r.shop, token: r.token, name: r.name }; saveS();
+      render();
+    });
+  };
+}
+
+function renderHome() {
+  var base = location.origin + location.pathname;
+  var url = base + '?action=diancan&p=menu&s=' + S.shop;
+  document.getElementById('app').innerHTML =
+    '<div class="card">' +
+    '<h1>' + esc(S.name) + '</h1>' +
+    '<p class="muted">店号 ' + S.shop + ' <span class="tag" id="menuTag">菜单加载中</span></p>' +
+    '<div class="lbl" style="margin-top:14px">客人扫码这个二维码点菜</div>' +
+    '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(url) + '">' +
+    '<div class="code">' + esc(url) + '</div>' +
+    '<button class="btn ghost" id="copyBtn" style="margin-top:10px">复制客人链接</button>' +
+    '</div>' +
+    '<div class="card"><h2>菜单</h2>' +
+    '<p class="muted" id="menuInfo">加载中…</p>' +
+    '<button class="btn" id="upBtn">拍菜单照片 / 选图识别</button>' +
+    '<button class="btn ghost" id="editBtn" style="display:none">手动编辑菜单</button>' +
+    '</div>' +
+    '<div class="card"><h2>订单</h2>' +
+    '<p class="muted">客人下单后在这里看</p>' +
+    '<button class="btn" id="adminBtn">打开订单看板</button>' +
+    '</div>';
+  document.getElementById('copyBtn').onclick = function () {
+    var i = document.createElement('textarea');
+    i.value = url; document.body.appendChild(i); i.select();
+    try { document.execCommand('copy'); toast('链接已复制'); } catch (e) { toast('长按上面的链接复制'); }
+    document.body.removeChild(i);
+  };
+  document.getElementById('adminBtn').onclick = function () {
+    location.href = base + '?action=diancan&p=admin&s=' + S.shop + '&t=' + S.token;
+  };
+  document.getElementById('upBtn').onclick = pickImage;
+  document.getElementById('editBtn').onclick = function () {
+    api('menu_get', {}, function (err, r) {
+      if (err) { toast(err); return; }
+      M = r.menu; renderEdit();
+    });
+  };
+  api('menu_get', {}, function (err, r) {
+    var tag = document.getElementById('menuTag');
+    var info = document.getElementById('menuInfo');
+    if (err) {
+      tag.textContent = '没菜单';
+      info.textContent = '还没上传菜单，点下面按钮拍照识别';
+      return;
+    }
+    var n = 0;
+    (r.menu.categories || []).forEach(function (c) { n += (c.items || []).length; });
+    tag.textContent = n + ' 道菜';
+    info.textContent = '当前 ' + n + ' 道菜，更新于 ' + new Date((r.menu.updated || 0) * 1000).toLocaleString();
+    document.getElementById('editBtn').style.display = 'block';
+  });
+}
+
+function pickImage() {
+  var input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = function () {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    toast('正在压缩图片…', true);
+    compress(f, function (dataUrl) {
+      document.getElementById('toast').style.display = 'none';
+      if (!dataUrl) { toast('读图失败，换一张'); return; }
+      askAI(dataUrl);
+    });
+  };
+  input.click();
+}
+
+function compress(file, cb) {
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    var max = 1400, w = img.width, h = img.height;
+    if (w > max || h > max) {
+      var r = Math.min(max / w, max / h);
+      w = Math.round(w * r); h = Math.round(h * r);
+    }
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    try { cb(c.toDataURL('image/jpeg', 0.78)); } catch (e) { cb(''); }
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); cb(''); };
+  img.src = url;
+}
+
+function askAI(dataUrl) {
+  var t = document.getElementById('toast');
+  t.innerHTML = '<span class="spin"></span>正在识别菜单，大概要 10~30 秒…';
+  t.style.display = 'block';
+  api('menu_ai', { img: dataUrl }, function (err, r) {
+    t.style.display = 'none';
+    if (err) { toast('识别失败：' + err, true); setTimeout(function(){ document.getElementById('toast').style.display='none'; }, 5000); return; }
+    M = { categories: r.categories, shop: S.shop, name: S.name };
+    if (r.warnings && r.warnings.length) {
+      toast('识别完了，有 ' + r.warnings.length + ' 处要你核对：<br>' + esc(r.warnings.join('<br>')), true);
+      setTimeout(function () { document.getElementById('toast').style.display = 'none'; }, 4200);
+    }
+    renderEdit(r.total);
+  });
+}
+
+function renderEdit(total) {
+  var html = '<div class="card"><h2>核对菜单 <span class="tag">' + (total || 0) + ' 道</span></h2>' +
+    '<p class="muted" style="margin-bottom:12px">逐项改一下：名字、价格。看不清的补上，错的行删掉。</p><div id="cats"></div>' +
+    '<button class="addrow" id="addCat">＋ 加一个分类</button>' +
+    '<button class="btn" id="saveBtn" style="margin-top:14px">保存菜单</button>' +
+    '<button class="btn gray" id="backBtn">取消</button></div>';
+  document.getElementById('app').innerHTML = html;
+  renderCats();
+  document.getElementById('addCat').onclick = function () {
+    M.categories = M.categories || [];
+    M.categories.push({ name: '新分类', items: [{ name: '', price: 0, note: '' }] });
+    renderCats();
+  };
+  document.getElementById('backBtn').onclick = function () { render(); };
+  document.getElementById('saveBtn').onclick = function () {
+    if (busy) return;
+    var btn = this;
+    busy = true; btn.disabled = true; btn.textContent = '保存中…';
+    api('menu_save', { menu: { categories: M.categories } }, function (err, r) {
+      busy = false; btn.disabled = false; btn.textContent = '保存菜单';
+      if (err) { toast(err); return; }
+      toast('菜单已保存：' + r.total + ' 道菜');
+      setTimeout(render, 900);
+    });
+  };
+}
+
+function renderCats() {
+  var box = document.getElementById('cats');
+  box.innerHTML = '';
+  (M.categories || []).forEach(function (c, ci) {
+    var d = document.createElement('div');
+    d.className = 'cat';
+    var cn = document.createElement('input');
+    cn.className = 'catname'; cn.value = c.name || '';
+    cn.oninput = function () { c.name = cn.value; };
+    d.appendChild(cn);
+    (c.items || []).forEach(function (it, ii) {
+      var row = document.createElement('div');
+      row.className = 'item';
+      var n = document.createElement('input');
+      n.className = 'n'; n.value = it.name || ''; n.placeholder = '菜名';
+      n.oninput = function () { it.name = n.value; };
+      var p = document.createElement('input');
+      p.className = 'p'; p.type = 'number'; p.value = it.price; p.placeholder = '价格';
+      p.oninput = function () { it.price = parseFloat(p.value) || 0; };
+      var x = document.createElement('button');
+      x.className = 'x'; x.textContent = '删';
+      x.onclick = function () { c.items.splice(ii, 1); renderCats(); };
+      row.appendChild(n); row.appendChild(p); row.appendChild(x);
+      d.appendChild(row);
+    });
+    var add = document.createElement('button');
+    add.className = 'addrow'; add.textContent = '＋ 加一道菜';
+    add.onclick = function () { c.items.push({ name: '', price: 0, note: '' }); renderCats(); };
+    d.appendChild(add);
+    box.appendChild(d);
+  });
+}
+
+render();
+</script>
+</body></html>
