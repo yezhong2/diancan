@@ -70,6 +70,7 @@ function esc(s) {
 }
 
 function render() {
+  if (location.hash === '#login') { renderLogin(); return; }
   if (!S.shop) { renderCreate(); return; }
   renderHome();
 }
@@ -121,6 +122,7 @@ function renderLogin() {
       if (!j) { toast('服务器返回异常'); return; }
       if (j.ok === false) { toast(j.error || '登录失败'); return; }
       S = { shop: j.shop, token: j.token, name: j.name }; saveS();
+      location.hash = '';
       render();
     };
     x.onerror = function () { busy = false; b.disabled = false; b.textContent = '登录'; toast('网络错误'); };
