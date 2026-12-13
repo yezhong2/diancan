@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>扫码点餐</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f5;color:#222;padding-bottom:86px}
+header{background:linear-gradient(135deg,#e8611c,#ff8a3d);color:#fff;padding:20px 16px 16px}
+header h1{font-size:20px;font-weight:600}
+header p{font-size:12px;opacity:.85;margin-top:4px}
+.tbl{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid #f0f0f0;font-size:14px}
+.tbl input{flex:1;border:1px solid #ddd;border-radius:8px;padding:9px 12px;font-size:14px;outline:none}
+.tabwrap{position:sticky;top:0;z-index:5;background:#fff;display:flex;overflow-x:auto;border-bottom:1px solid #eee}
+.tab{flex:0 0 auto;padding:13px 18px;font-size:14px;color:#666;border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:#e8611c;border-bottom-color:#e8611c;font-weight:600}
+.menu{padding:10px 12px}
+.card{background:#fff;border-radius:12px;padding:4px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #f4f4f4}
+.row:last-child{border-bottom:0}
+.info{flex:1;min-width:0}
+.nm{font-size:16px;font-weight:500}
+.note{font-size:12px;color:#999;margin-top:2px}
+.pz{color:#e8611c;font-size:15px;font-weight:600;margin-top:3px}
+.pz small{font-size:11px;font-weight:400;color:#999}
+.ctl{display:flex;align-items:center;gap:8px}
+.btn{width:29px;height:29px;border-radius:50%;border:1.5px solid #e8611c;color:#e8611c;background:#fff;font-size:19px;line-height:25px;text-align:center}
+.btn.plus{background:#e8611c;color:#fff}
+.num{min-width:20px;text-align:center;font-size:16px;font-weight:600}
+.cartbar{position:fixed;left:0;right:0;bottom:0;background:#2b2b2b;color:#fff;display:flex;align-items:center;padding:12px 14px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.sum{flex:1;font-size:13px;color:#bbb}
+.sum b{color:#fff;font-size:17px;margin-left:4px}
+.sum em{color:#ff8a3d;font-style:normal;font-weight:600}
+.submit{background:#e8611c;border:0;color:#fff;font-size:16px;font-weight:600;padding:12px 26px;border-radius:26px}
+.submit:disabled{background:#555;color:#999}
+.empty{text-align:center;color:#999;padding:40px;font-size:14px}
+.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 24px;border-radius:12px;font-size:15px;display:none;z-index:99;max-width:82%;text-align:center;line-height:1.6}
+.ok{text-align:center;padding:56px 22px}
+.ok .big{font-size:54px}
+.ok h2{font-size:20px;margin:14px 0 8px}
+.ok p{color:#888;font-size:14px;line-height:1.8}
+</style></head>
+<body>
+<header><h1 id="shopname">加载中…</h1><p id="hint">正在加载菜单</p></header>
+<div class="tbl"><span>桌号</span><input id="table" placeholder="选填，例如 A3 或 3号桌"></div>
+<div class="tabwrap" id="tabs" style="display:none"></div>
+<div class="menu" id="menu"></div>
+<div class="cartbar" id="cartbar" style="display:none">
+  <div class="sum" id="sum">未选菜</div>
+  <button class="submit" id="submit" disabled>去下单</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
+var SHOP = (new URLSearchParams(location.search)).get('s') || '';
+var DATA = null, cart = {};
+
+function api(do_, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', API, true);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.onload = function () {
+    var j = null;
+    try { j = JSON.parse(x.responseText); } catch (e) {}
+    if (!j) { cb('服务器返回异常'); return; }
+    if (j.ok === false) { cb(j.error || '操作失败'); return; }
+    cb(null, j);
+  };
+  x.onerror = function () { cb('网络错误，检查一下网络'); };
+  var b = body || {};
+  b.action = 'diancan'; b.do = do_; b.shop = SHOP;
+  x.send(JSON.stringify(b));
+}
+
+function toast(msg, keep) {
+  var t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.style.display = 'block';
+  if (!keep) setTimeout(function () { t.style.display = 'none'; }, 2400);
+}
+
+function fail(msg) {
+  document.getElementById('menu').innerHTML = '<div class="empty">' + msg + '</div>';
+  document.getElementById('hint').textContent = '';
+}
+
+function render() {
+  var shop = DATA.menu.name || '本店';
+  document.getElementById('shopname').textContent = shop;
+  var n = 0;
+  (DATA.menu.categories || []).forEach(function (c) { n += (c.items || []).length; });
+  document.getElementById('hint').textContent = '共 ' + n + ' 道菜 · 选完点右下角下单';
+  var tabs = document.getElementById('tabs'), menu = document.getElementById('menu');
+  tabs.innerHTML = ''; menu.innerHTML = '';
+  (DATA.menu.categories || []).forEach(function (g, gi) {
+    var t = document.createElement('div');
+    t.className = 'tab' + (gi === 0 ? ' on' : '');
+    t.textContent = g.name;
+    t.onclick = function () {
+      var all = document.querySelectorAll('.tab');
+      for (var i = 0; i < all.length; i++) all[i].className = 'tab';
+      t.className = 'tab on';
+      var el = document.getElementById('g' + gi);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    tabs.appendChild(t);
+  });
+  (DATA.menu.categories || []).forEach(function (g, gi) {
+    var card = document.createElement('div');
+    card.className = 'card'; card.id = 'g' + gi;
+    (g.items || []).forEach(function (it, ii) {
+      var key = gi + '_' + ii;
+      var row = document.createElement('div');
+      row.className = 'row';
+      var info = document.createElement('div');
+      info.className = 'info';
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
+      var note = document.createElement('div'); note.className = 'note'; note.textContent = it.note || '';
+      if (!it.note) note.style.display = 'none';
+      var pz = document.createElement('div'); pz.className = 'pz';
+      pz.innerHTML = '<small>￥</small>' + (it.price > 0 ? it.price : '待定');
+      info.appendChild(nm); info.appendChild(note); info.appendChild(pz);
+      var ctl = document.createElement('div'); ctl.className = 'ctl';
+      var minus = document.createElement('button'); minus.className = 'btn minus'; minus.textContent = '－';
+      var num = document.createElement('span'); num.className = 'num'; num.textContent = '0';
+      var plus = document.createElement('button'); plus.className = 'btn plus'; plus.textContent = '＋';
+      function set(v) { cart[key] = v; num.textContent = v; sum(); }
+      plus.onclick = function () { if (it.price <= 0) { toast('这道菜还没定价，先问老板'); return; } set((cart[key] || 0) + 1); };
+      minus.onclick = function () { var v = (cart[key] || 0) - 1; set(v > 0 ? v : 0); };
+      ctl.appendChild(minus); ctl.appendChild(num); ctl.appendChild(plus);
+      row.appendChild(info); row.appendChild(ctl);
+      card.appendChild(row);
+    });
+    menu.appendChild(card);
+  });
+  document.getElementById('tabs').style.display = 'flex';
+  document.getElementById('cartbar').style.display = 'flex';
+}
+
+function sum() {
+  var n = 0, m = 0;
+  (DATA.menu.categories || []).forEach(function (g, gi) {
+    (g.items || []).forEach(function (it, ii) {
+      var v = cart[gi + '_' + ii] || 0;
+      n += v; m += v * it.price;
+    });
+  });
+  document.getElementById('sum').innerHTML = n
+    ? '已选 <em>' + n + '</em> 件，合计 <b>￥' + m.toFixed(0) + '</b>'
+    : '未选菜';
+  document.getElementById('submit').disabled = !n;
+}
+
+document.getElementById('submit').onclick = function () {
+  var items = [];
+  (DATA.menu.categories || []).forEach(function (g, gi) {
+    (g.items || []).forEach(function (it, ii) {
+      var v = cart[gi + '_' + ii] || 0;
+      if (v) items.push({ cat: g.name, name: it.name, note: it.note || '', qty: v });
+    });
+  });
+  if (!items.length) return;
+  var btn = document.getElementById('submit');
+  btn.disabled = true; btn.textContent = '提交中…';
+  api('order_add', { items: items, table: document.getElementById('table').value || '' }, function (err, r) {
+    btn.disabled = false; btn.textContent = '去下单';
+    if (err) { toast(err); return; }
+    document.getElementById('cartbar').style.display = 'none';
+    document.getElementById('menu').innerHTML =
+      '<div class="ok"><div class="big">✅</div><h2>下单成功</h2>' +
+      '<p>订单号 ' + r.id + '<br>合计 ￥' + r.total + '<br><br>把订单号或桌号告诉老板就行</p>' +
+      '<p style="margin-top:18px"><a href="javascript:location.reload()" style="color:#e8611c">再下一单</a></p></div>';
+  });
+};
+
+if (!SHOP) {
+  fail('链接不完整：缺少店号');
+} else {
+  api('menu_get', {}, function (err, r) {
+    if (err) { fail(err); return; }
+    DATA = { menu: r.menu };
+    render();
+  });
+}
+</script>
+</body></html>
