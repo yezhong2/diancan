@@ -52,6 +52,16 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
   <div class="sum" id="sum">未选菜</div>
   <button class="submit" id="submit" disabled>去下单</button>
 </div>
+<div id="payLayer" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.62);z-index:100;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:18px;padding:22px 20px 18px;max-width:330px;width:86%;text-align:center">
+    <div style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
+    <div id="payAmt" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
+    <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px">
+    <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>付完点下面的按钮，老板会收到</div>
+    <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
+    <button id="laterBtn" style="width:100%;border:0;background:none;color:#999;font-size:13px;margin-top:10px;padding:6px">先不付，吃完再付</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
@@ -155,7 +165,10 @@ function sum() {
   document.getElementById('submit').disabled = !n;
 }
 
-document.getElementById('submit').onclick = function () {
+var PAYQR = '';
+var pendingItems = null;
+
+function collectItems() {
   var items = [];
   (DATA.menu.categories || []).forEach(function (g, gi) {
     (g.items || []).forEach(function (it, ii) {
@@ -163,18 +176,55 @@ document.getElementById('submit').onclick = function () {
       if (v) items.push({ cat: g.name, name: it.name, note: it.note || '', qty: v });
     });
   });
-  if (!items.length) return;
+  return items;
+}
+
+function submitOrder(items, paid) {
   var btn = document.getElementById('submit');
   btn.disabled = true; btn.textContent = '提交中…';
-  api('order_add', { items: items, table: document.getElementById('table').value || '' }, function (err, r) {
+  document.getElementById('payLayer').style.display = 'none';
+  api('order_add', { items: items, table: document.getElementById('table').value || '', paid: paid }, function (err, r) {
     btn.disabled = false; btn.textContent = '去下单';
     if (err) { toast(err); return; }
     document.getElementById('cartbar').style.display = 'none';
     document.getElementById('menu').innerHTML =
       '<div class="ok"><div class="big">✅</div><h2>下单成功</h2>' +
-      '<p>订单号 ' + r.id + '<br>合计 ￥' + r.total + '<br><br>把订单号或桌号告诉老板就行</p>' +
+      '<p>订单号 ' + r.id + '<br>合计 ￥' + r.total + '<br>' +
+      (paid ? '<b style="color:#e8611c">已通知老板收款，等老板确认</b><br>' : '吃完记得扫码付款<br>') +
+      '<br>把订单号或桌号告诉老板就行</p>' +
       '<p style="margin-top:18px"><a href="javascript:location.reload()" style="color:#e8611c">再下一单</a></p></div>';
   });
+}
+
+document.getElementById('submit').onclick = function () {
+  var items = collectItems();
+  if (!items.length) return;
+  if (PAYQR) {
+    pendingItems = items;
+    var m = 0;
+    items.forEach(function (it) {
+      var g = null;
+      (DATA.menu.categories || []).forEach(function (c) {
+        (c.items || []).forEach(function (x) {
+          if (c.name === it.cat && x.name === it.name && (x.note || '') === it.note) g = x;
+        });
+      });
+      if (g) m += g.price * it.qty;
+    });
+    document.getElementById('payAmt').textContent = '￥' + m.toFixed(0);
+    document.getElementById('payQrImg').src = PAYQR;
+    document.getElementById('payLayer').style.display = 'flex';
+    return;
+  }
+  submitOrder(items, false);
+};
+
+document.getElementById('paidBtn').onclick = function () {
+  if (pendingItems) submitOrder(pendingItems, true);
+};
+document.getElementById('laterBtn').onclick = function () {
+  document.getElementById('payLayer').style.display = 'none';
+  if (pendingItems) submitOrder(pendingItems, false);
 };
 
 // 广告位（2026-12-13）：配置在管理后台，未开启时这个位置保持空白
@@ -204,6 +254,7 @@ if (!SHOP) {
   api('menu_get', {}, function (err, r) {
     if (err) { fail(err); return; }
     DATA = { menu: r.menu };
+    PAYQR = r.payqr || '';
     render();
   });
 }
