@@ -152,6 +152,13 @@ function renderHome() {
     '<button class="btn" id="dlQrBtn">下载二维码</button>' +
     '<p class="muted" style="font-size:12px;margin-top:12px;line-height:1.8">打印提示：拿这张图去<b>附近的广告店 / 打印店</b>，打印成 A5（半张 A4）大小，过塑一下贴在对应桌上。每桌生成自己的码，客人扫了自动带桌号。</p>' +
     '</div>' +
+    '<div class="card"><h2>收款码</h2>' +
+    '<p class="muted" id="qrInfo">加载中…</p>' +
+    '<img id="qrPreview" alt="收款码" style="display:none;width:170px;height:170px;object-fit:contain;margin:10px auto;border-radius:10px;background:#f7f7f7">' +
+    '<button class="btn" id="qrUpBtn">上传我的收款码</button>' +
+    '<button class="btn gray" id="qrDelBtn" style="display:none">删除收款码</button>' +
+    '<p class="muted" style="font-size:12px;margin-top:10px;line-height:1.7">传上来之后，顾客点完菜会看到这个码，付完点「我已付款」，你在订单里点一下确认就行。不传也能用，顾客吃完当面付。</p>' +
+    '</div>' +
     '<div class="card"><h2>会员</h2>' +
     '<p class="muted" id="subInfo">加载中…</p>' +
     '<button class="btn ghost" id="memberBtn">会员 / 邀请好友</button>' +
@@ -195,6 +202,16 @@ function renderHome() {
   document.getElementById('adminBtn').onclick = function () {
     location.href = dir + 'admin.html?s=' + S.shop + '&t=' + S.token;
   };
+  document.getElementById('qrUpBtn').onclick = pickQr;
+  document.getElementById('qrDelBtn').onclick = function () {
+    if (!confirm('删掉收款码？顾客下单时就不会再看到付款码了')) return;
+    api('qr_del', {}, function (err) {
+      if (err) { toast(err); return; }
+      toast('已删除');
+      loadQr();
+    });
+  };
+  loadQr();
   document.getElementById('memberBtn').onclick = function () {
     if (window.AndroidApp && AndroidApp.openMember) {
       AndroidApp.openMember(S.shop, S.token);
@@ -250,6 +267,45 @@ function renderHome() {
     tag.textContent = n + ' 道菜';
     info.textContent = '当前 ' + n + ' 道菜，更新于 ' + new Date((r.menu.updated || 0) * 1000).toLocaleString();
     document.getElementById('editBtn').style.display = 'block';
+  });
+}
+
+function pickQr() {
+  var input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = function () {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    compress(f, function (dataUrl) {
+      if (!dataUrl) { toast('读图失败，换一张'); return; }
+      toast('正在上传…', true);
+      api('qr_save', { img: dataUrl }, function (err) {
+        document.getElementById('toast').style.display = 'none';
+        if (err) { toast('上传失败：' + err); return; }
+        toast('收款码已上传');
+        loadQr();
+      });
+    });
+  };
+  input.click();
+}
+
+function loadQr() {
+  api('menu_get', {}, function (err, r) {
+    var img = document.getElementById('qrPreview');
+    var info = document.getElementById('qrInfo');
+    var del = document.getElementById('qrDelBtn');
+    if (!img || !info || !del) return;
+    if (err || !r.payqr) {
+      img.style.display = 'none';
+      del.style.display = 'none';
+      info.textContent = '还没传收款码：顾客下单后直接提交订单';
+      return;
+    }
+    img.src = r.payqr;
+    img.style.display = 'block';
+    del.style.display = 'block';
+    info.textContent = '已上传：顾客点完菜会看到这个码';
   });
 }
 
