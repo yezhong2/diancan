@@ -202,6 +202,10 @@ function render() {
   document.getElementById('genCard').style.display = 'none';
   document.getElementById('codeCard').style.display = 'block';
   document.getElementById('myCode').textContent = CODE;
+  if (!UNREAD_TMR) {
+    pollUnread();
+    UNREAD_TMR = setInterval(pollUnread, 20000);
+  }
   document.getElementById('kitCard').style.display = 'block';
   post('promo_info', { code: CODE }, function (err, r) {
     if (err) { toast(err); return; }
@@ -298,6 +302,21 @@ document.getElementById('setNameBtn').onclick = function () {
   });
 };
 var CHAT_TMR = null;
+var UNREAD_TMR = null;
+// 2026-12-14：有未读就提示（小老弟：推广员端有新消息没提示）。
+// peek=1 只看未读数、不标已读；打开对话层时正常 pullChat 才算已读。
+function pollUnread() {
+  if (!CODE) return;
+  post('chat_pull', { id: CODE, device: DEVICE, peek: 1 }, function (err, r) {
+    if (err || !r) return;
+    var n = r.unread || 0;
+    var btn = document.getElementById('contactBtn');
+    if (!btn) return;
+    btn.textContent = n > 0 ? ('📨 联系管理员（有 ' + n + ' 条新消息）') : '联系管理员';
+    btn.style.color = n > 0 ? '#d33' : '';
+    btn.style.borderColor = n > 0 ? '#d33' : '';
+  });
+}
 document.getElementById('contactBtn').onclick = function () {
   if (!CODE) { toast('先生成推广码'); return; }
   document.getElementById('chatDlg').style.display = 'flex';
