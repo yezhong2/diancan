@@ -41,6 +41,28 @@ input:focus{border-color:#e8611c}
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var S = {};
 var M = null;
+
+/** 2026-12-14：生成 go.html 链接。三个长度相同、模样一样的 base64 参数，
+ *  真码随机塞进其中一个，另外两个是随机垃圾——对方看不出哪个是码。 */
+function _mkLink(ref) {
+  function enc(s) {
+    try { return btoa(s).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_'); }
+    catch (e) { return s; }
+  }
+  function rand(n) {
+    var cs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    var o = '';
+    for (var i = 0; i < n; i++) o += cs.charAt(Math.floor(Math.random() * cs.length));
+    return o;
+  }
+  var real = enc(ref);
+  var pos = Math.floor(Math.random() * 3);
+  var parts = [];
+  ['a', 'b', 'c'].forEach(function (k, i) {
+    parts.push(k + '=' + (i === pos ? real : rand(real.length)));
+  });
+  return 'go.html?v=1.2&from=wx&' + parts.join('&') + '&lang=zh';
+}
 // 2026-12-14：推广链接带 ?ref=码。点开瞬间就存进本地，并把 URL 里的码抹掉——
 // 对方复制地址栏、手动删参数都没用（码已经在 localStorage 里了）。
 var REF = (new URLSearchParams(location.search)).get('ref') || '';
@@ -229,11 +251,8 @@ function renderHome() {
   document.getElementById('inviteBtn').onclick = function () {
     // 2026-12-14：老板邀请老板，链接带自己的店号，对方建店双方各得 30 天
     var base = location.href.replace(/[^/]*(\?.*)?$/, '');
-    // 2026-12-14：同样编码 + 混假参数
-    function _enc2(s) {
-      return btoa(s).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-    }
-    var link = base + 'go.html?v=1.2&from=wx&a=' + _enc2(S.shop) + '&lang=zh';
+    // 2026-12-14：同样三个参数随机放
+    var link = base + _mkLink(S.shop);
     var i = document.createElement('textarea');
     i.value = link; document.body.appendChild(i); i.select();
     try { document.execCommand('copy'); toast('邀请链接已复制，发给朋友开店'); } catch (e) { toast('长按复制：' + link); }
