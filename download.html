@@ -93,47 +93,19 @@ fetch(API, {
 });
 
 document.getElementById('dl').onclick = function () {
-  // 2026-12-14：98KB 小文件 XHR 的 onprogress 常不触发（按钮卡在 0%），
-  // 所以先显示「下载中…」，拿到进度再换成百分号；
-  // 超时或失败自动降级成直接跳转下载（文件名 .bin，改 .apk 即可）。
-  var btn = this;
-  var RAW = 'https://vfaudio-1508942983.cos.ap-guangzhou.myqcloud.com/studio/apk/diancan-raw.bin';
-  var done = false;
-  btn.disabled = true;
-  btn.textContent = '下载中…';
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', RAW);
-  xhr.responseType = 'blob';
-  xhr.timeout = 30000;
-  xhr.onprogress = function (e) {
-    if (e.lengthComputable && e.total > 0) {
-      btn.textContent = '下载中 ' + Math.min(99, Math.round(e.loaded / e.total * 100)) + '%';
-    }
-  };
-  xhr.onload = function () {
-    if (xhr.status !== 200) { fail(); return; }
-    done = true;
-    var blob = xhr.response;
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = '扫码点餐.apk';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    btn.disabled = false;
-    btn.textContent = '再下一次';
-  };
-  xhr.onerror = xhr.ontimeout = function () { fail(); };
-  function fail() {
-    if (done) return;
-    done = true;
-    btn.disabled = false;
-    btn.textContent = '已改用直接下载';
-    // 降级：浏览器自己的下载器（文件名会是 diancan-raw.bin，改成 .apk 就能装）
-    location.href = RAW;
-  }
-  xhr.send();
+  // 2026-12-14 15:5x：下载页改成 GitHub 上的裸 APK（小老弟要求）。
+  // 为什么不在 COS：COS 默认域名带 .apk 后缀会被拒（403），只能存成 .bin，
+  // 用户下完还得手动改名；raw.githubusercontent.com 不限制后缀，
+  // 下来的文件名直接就是 diancan.apk，装得上。
+  // 为什么用 a[download] 而不是 fetch/blob：交给浏览器自己的下载器，
+  // 通知栏里能看到进度，不会再出现以前那种「按钮卡在 0%」。
+  var a = document.createElement('a');
+  a.href = 'https://raw.githubusercontent.com/yezhong2/diancan/main/diancan.apk';
+  a.download = '扫码点餐.apk';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  this.textContent = '已开始下载，看通知栏';
 };
 </script>
 </body></html>
