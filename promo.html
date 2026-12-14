@@ -177,7 +177,7 @@ function post(do_, body, cb) {
     var j = null;
     try { j = JSON.parse(x.responseText); } catch (e) {}
     if (!j) { cb('服务器返回异常'); return; }
-    if (j.ok === false) { cb(j.error || '操作失败'); return; }
+    if (!j.ok) { cb(j.error || j.Message || j.Code || '操作失败'); return; }
     cb(null, j);
   };
   x.onerror = function () { cb('网络错误'); };
