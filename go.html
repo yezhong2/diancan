@@ -18,8 +18,22 @@ function dec(s) {
   while (s.length % 4) s += '=';
   try { return atob(s); } catch (e) { return ''; }
 }
-var a = (new URLSearchParams(location.search)).get('a') || '';
-var ref = a ? dec(a) : ((new URLSearchParams(location.search)).get('c') || '');
+// 2026-12-14：码被塞进 a/b/c 三个长得一样的参数之一（随机位置，其余是垃圾），
+// 这里遍历解出合法的那一个。推广码：P+6 位；店号：8 位小写字母数字。
+var params = new URLSearchParams(location.search);
+var ref = '';
+['a', 'b', 'c'].forEach(function (k) {
+  if (ref) return;
+  var v = params.get(k);
+  if (!v) return;
+  var d = dec(v);
+  if (d && (/^P[A-Z0-9]{6}$/.test(d) || /^[a-z0-9]{8}$/.test(d))) ref = d;
+});
+// 兜底：老链接的 c= 直接明文
+if (!ref) {
+  var c = params.get('c') || '';
+  if (c) ref = c;
+}
 if (ref) { try { localStorage.setItem('dc_ref', ref); } catch (e) {} }
 setTimeout(function () { location.replace('shop.html'); }, 60);
 </script>
