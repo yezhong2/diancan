@@ -167,7 +167,9 @@ function renderPanel() {
     '<div class="card"><h2 onclick="toggleSec(&quot;promoSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">推广员结算 <span id="promoSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
     '<div id="promoSec">' +
     '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」；「联系」可以直接给他发消息</p>' +
-    '<div id="promoList"><p class="muted">加载中…</p></div></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="muted" style="font-size:12px" id="promoSelInfo">没选</span><span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllPromos()">全选 / 取消全选</span></div>' +
+    '<div id="promoList"><p class="muted">加载中…</p></div>' +
+    '<button class="btn ghost" id="batchPromoDel" style="background:#fdecea;color:#d33;border:0;margin-top:8px">删掉选中的推广员</button></div>' +
     '</div>' +
 
     '<div class="card"><h2 onclick="toggleSec(&quot;chatSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">消息 <span id="chatSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
@@ -187,6 +189,7 @@ function renderPanel() {
   loadChatList();
   document.getElementById('reloadStats').onclick = loadStats;
   document.getElementById('batchChatDel').onclick = batchChatDel;
+  document.getElementById('batchPromoDel').onclick = batchPromoDel;
   document.getElementById('reloadChat').onclick = loadChatList;
   document.getElementById('batchAdd').onclick = batchAdd30;
   document.getElementById('batchDel').onclick = batchDel;
@@ -197,29 +200,61 @@ function renderPanel() {
   };
 }
 
+var PROMO_DATA = [];
+var PROMO_SEL = {};
 function loadPromoList() {
   var box = document.getElementById('promoList');
   if (!box) return;
   post({ action: 'diancan', do: 'promo_list', admin: KEY }, function (err, r) {
     if (err) { box.innerHTML = '<p class="muted">' + esc(err) + '</p>'; return; }
-    var list = r.list || [];
-    if (!list.length) { box.innerHTML = '<p class="muted">还没有推广员</p>'; return; }
-    var html = '';
-    list.forEach(function (x) {
-      html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center">' +
-        '<div><b>' + esc(x.name || '（没设称呼）') + '</b> <span class="tag">' + esc(x.code) + '</span>' +
-        (x.apply_at ? ' <span class="tag" style="background:#e8f0fe;color:#1a73e8">已申请</span>' : '') + '</div>' +
-        '<div style="color:#e8611c;font-weight:600;white-space:nowrap">¥' + (x.pending || 0).toFixed(2) + '</div></div>' +
-        '<div class="muted" style="font-size:12px">推广 ' + (x.count || 0) + ' 家 · 累计 ¥' + (x.earned || 0).toFixed(2) + '</div>' +
-        '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' +
-        (x.pending > 0 ? '<button onclick="settlePromo(\'' + x.code + '\')" style="border:0;background:#e8611c;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px">已结算</button>' : '') +
-        '<button onclick="openChat(\'' + x.code + '\')" style="border:0;background:#e8f0fe;color:#1a73e8;border-radius:6px;padding:4px 10px;font-size:12px">联系</button>' +
-        '<button onclick="zeroPromo(\'' + x.code + '\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:4px 10px;font-size:12px">清零</button>' +
-        '<button onclick="delPromo(\'' + x.code + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:4px 10px;font-size:12px">删除</button>' +
-        '</div></div>';
-    });
-    box.innerHTML = html;
+    PROMO_DATA = r.list || [];
+    renderPromoList();
+  });
+}
+function renderPromoList() {
+  var box = document.getElementById('promoList');
+  if (!box) return;
+  if (!PROMO_DATA.length) { box.innerHTML = '<p class="muted">还没有推广员</p>'; updPromoSel(); return; }
+  var html = '';
+  PROMO_DATA.forEach(function (x) {
+    var ck = PROMO_SEL[x.code] ? ' checked' : '';
+    html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center">' +
+      '<label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">' +
+      '<input type="checkbox" onchange="selPromo(\'' + x.code + '\',this.checked)"' + ck + ' style="width:18px;height:18px;flex:none">' +
+      '<span><b>' + esc(x.name || '（没设称呼）') + '</b> <span class="tag">' + esc(x.code) + '</span>' +
+      (x.apply_at ? ' <span class="tag" style="background:#e8f0fe;color:#1a73e8">已申请</span>' : '') + '</span></label>' +
+      '<div style="color:#e8611c;font-weight:600;white-space:nowrap">¥' + (x.pending || 0).toFixed(2) + '</div></div>' +
+      '<div class="muted" style="font-size:12px;margin-left:26px">推广 ' + (x.count || 0) + ' 家 · 累计 ¥' + (x.earned || 0).toFixed(2) + '</div>' +
+      '<div style="margin-top:6px;margin-left:26px;display:flex;gap:6px;flex-wrap:wrap">' +
+      (x.pending > 0 ? '<button onclick="settlePromo(\'' + x.code + '\')" style="border:0;background:#e8611c;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px">已结算</button>' : '') +
+      '<button onclick="openChat(\'' + x.code + '\')" style="border:0;background:#e8f0fe;color:#1a73e8;border-radius:6px;padding:4px 10px;font-size:12px">联系</button>' +
+      '<button onclick="zeroPromo(\'' + x.code + '\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:4px 10px;font-size:12px">清零</button>' +
+      '<button onclick="delPromo(\'' + x.code + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:4px 10px;font-size:12px">删除</button>' +
+      '</div></div>';
+  });
+  box.innerHTML = html;
+  updPromoSel();
+}
+function selPromo(code, on) { if (on) PROMO_SEL[code] = 1; else delete PROMO_SEL[code]; updPromoSel(); }
+function selAllPromos() {
+  var allOn = PROMO_DATA.length && PROMO_DATA.every(function (x) { return PROMO_SEL[x.code]; });
+  PROMO_DATA.forEach(function (x) { if (allOn) delete PROMO_SEL[x.code]; else PROMO_SEL[x.code] = 1; });
+  renderPromoList();
+}
+function updPromoSel() {
+  var el = document.getElementById('promoSelInfo');
+  if (el) el.textContent = Object.keys(PROMO_SEL).length ? ('已选 ' + Object.keys(PROMO_SEL).length + ' 个') : '没选';
+}
+function batchPromoDel() {
+  var ids = Object.keys(PROMO_SEL);
+  if (!ids.length) { toast('先在推广员列表里勾选'); return; }
+  askConfirm('删掉勾选的 ' + ids.length + ' 个推广员？\n他们的佣金记录也会一起删掉。', function () {
+    var i = 0, ok = 0;
+    (function next() {
+      if (i >= ids.length) { toast('已删 ' + ok + ' 个推广员'); PROMO_SEL = {}; loadPromoList(); return; }
+      post({ action: 'diancan', do: 'promo_del', admin: KEY, code: ids[i++] }, function (err) { if (!err) ok++; next(); });
+    })();
   });
 }
 
