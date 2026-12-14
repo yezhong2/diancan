@@ -93,28 +93,26 @@ fetch(API, {
 });
 
 document.getElementById('dl').onclick = function () {
-  // 2026-12-14：COS 不允许对象带 .apk 扩展名（403），a[download] 跨域又被浏览器忽略
-  // → 文件会存成 diancan-raw.bin。这里用 XHR 拿 blob 再本地命名成 .apk，
-  // 同时用 onprogress 显示真实进度（之前 fetch 方式没有进度，看着像卡在 0）。
+  // 2026-12-14：98KB 小文件 XHR 的 onprogress 常不触发（按钮卡在 0%），
+  // 所以先显示「下载中…」，拿到进度再换成百分号；
+  // 超时或失败自动降级成直接跳转下载（文件名 .bin，改 .apk 即可）。
   var btn = this;
   var RAW = 'https://vfaudio-1508942983.cos.ap-guangzhou.myqcloud.com/studio/apk/diancan-raw.bin';
+  var done = false;
   btn.disabled = true;
-  btn.textContent = '下载中 0%';
+  btn.textContent = '下载中…';
   var xhr = new XMLHttpRequest();
   xhr.open('GET', RAW);
   xhr.responseType = 'blob';
+  xhr.timeout = 30000;
   xhr.onprogress = function (e) {
-    if (e.lengthComputable) {
-      btn.textContent = '下载中 ' + Math.round(e.loaded / e.total * 100) + '%';
+    if (e.lengthComputable && e.total > 0) {
+      btn.textContent = '下载中 ' + Math.min(99, Math.round(e.loaded / e.total * 100)) + '%';
     }
   };
   xhr.onload = function () {
-    if (xhr.status !== 200) {
-      btn.disabled = false;
-      btn.textContent = '下载失败，重试';
-      alert('下载失败 HTTP ' + xhr.status + '，刷新页面再试');
-      return;
-    }
+    if (xhr.status !== 200) { fail(); return; }
+    done = true;
     var blob = xhr.response;
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -126,11 +124,15 @@ document.getElementById('dl').onclick = function () {
     btn.disabled = false;
     btn.textContent = '再下一次';
   };
-  xhr.onerror = function () {
+  xhr.onerror = xhr.ontimeout = function () { fail(); };
+  function fail() {
+    if (done) return;
+    done = true;
     btn.disabled = false;
-    btn.textContent = '下载失败，重试';
-    alert('网络错误，刷新页面再试');
-  };
+    btn.textContent = '已改用直接下载';
+    // 降级：浏览器自己的下载器（文件名会是 diancan-raw.bin，改成 .apk 就能装）
+    location.href = RAW;
+  }
   xhr.send();
 };
 </script>
