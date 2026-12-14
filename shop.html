@@ -93,6 +93,15 @@ if (REF) {
 }
 var REF_LS = '';
 try { REF_LS = localStorage.getItem('dc_ref') || ''; } catch (e) {}
+// 2026-12-14：设备号，和 promo.html 共用同一个 key。
+// 用途：服务端靠它拦「退出登录 → 用自己的邀请链接重新建店」刷 30 天，
+// 也让推广关系跟着人走（换店不换推广员）。退出登录只清 dc，不会清它。
+var DEVICE = '';
+try { DEVICE = localStorage.getItem('dc_device') || ''; } catch (e) {}
+if (!DEVICE) {
+  DEVICE = 'w' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  try { localStorage.setItem('dc_device', DEVICE); } catch (e) {}
+}
 var busy = false;
 
 try { S = JSON.parse(localStorage.getItem('dc') || '{}'); } catch (e) { S = {}; }
@@ -142,7 +151,7 @@ function renderCreate() {
     if (!name) { toast('先写个店名'); return; }
     if (busy) return; busy = true;
     var b = this; b.disabled = true; b.textContent = '建店中…';
-    api('create', { name: name, friend: REF || REF_LS }, function (err, r) {
+    api('create', { name: name, friend: REF || REF_LS, device: DEVICE }, function (err, r) {
       busy = false; b.disabled = false; b.textContent = '建店';
       if (err) { toast(err); return; }
       S = { shop: r.shop, token: r.token, name: r.name }; saveS();
