@@ -107,14 +107,56 @@ function renderPanel() {
     '<div class="row"><div class="lbl">广告文字（选填，图片没加载时显示）</div><input type="text" id="adText" value="' + esc(d.text || '') + '"></div>' +
     '</div>' +
 
+    '<div class="card"><h2>推销员佣金</h2>' +
+    '<div class="row"><div class="lbl">首月佣金比例（%）</div><input type="number" id="cFirst" step="1" value="' + (CFG.commission_first || 50) + '"></div>' +
+    '<div class="row"><div class="lbl">续费佣金比例（%）</div><input type="number" id="cRenew" step="1" value="' + (CFG.commission_renew || 20) + '"></div>' +
+    '<div class="row"><div class="lbl">结算门槛（元）</div><input type="number" id="cMin" step="1" value="' + (CFG.settle_min || 100) + '"></div>' +
+    '</div>' +
+
+    '<div class="card"><h2>推广员结算</h2>' +
+    '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」</p>' +
+    '<div id="promoList"><p class="muted">加载中…</p></div>' +
+    '</div>' +
+
     '<div class="card">' +
     '<button class="btn" id="saveBtn">保存全部</button>' +
     '<button class="btn gray" id="logoutBtn">退出</button></div>';
+  loadPromoList();
   document.getElementById('saveBtn').onclick = save;
   document.getElementById('logoutBtn').onclick = function () {
     if (!confirm('退出后要重新输密码，确定？')) return;
     localStorage.removeItem('dc_admin'); KEY = ''; renderLogin();
   };
+}
+
+function loadPromoList() {
+  var box = document.getElementById('promoList');
+  if (!box) return;
+  post({ action: 'diancan', do: 'promo_list', admin: KEY }, function (err, r) {
+    if (err) { box.innerHTML = '<p class="muted">' + esc(err) + '</p>'; return; }
+    var list = r.list || [];
+    if (!list.length) { box.innerHTML = '<p class="muted">还没有推广员</p>'; return; }
+    var html = '';
+    list.forEach(function (x) {
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
+        '<div><b>' + esc(x.code) + '</b>' +
+        (x.apply_at ? ' <span class="tag">已申请</span>' : '') +
+        '<div class="muted" style="font-size:12px">推广 ' + (x.count || 0) + ' 家 · 累计 ¥' + (x.earned || 0).toFixed(2) + '</div></div>' +
+        '<div style="text-align:right"><div style="color:#e8611c;font-weight:600">¥' + (x.pending || 0).toFixed(2) + '</div>' +
+        (x.pending > 0 ? '<button onclick="settlePromo(\'' + x.code + '\')" style="border:0;background:#e8611c;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;margin-top:4px">已结算</button>' : '') +
+        '</div></div>';
+    });
+    box.innerHTML = html;
+  });
+}
+
+function settlePromo(code) {
+  if (!confirm('确认已经给 ' + code + ' 转过账了？')) return;
+  post({ action: 'diancan', do: 'promo_settle', admin: KEY, code: code }, function (err, r) {
+    if (err) { toast(err); return; }
+    toast('已标记结算 ' + (r.amount || 0).toFixed(2) + ' 元');
+    loadPromoList();
+  });
 }
 
 function save() {
@@ -132,7 +174,10 @@ function save() {
       img: document.getElementById('adImg').value.trim(),
       url: document.getElementById('adUrl').value.trim(),
       text: document.getElementById('adText').value.trim()
-    }
+    },
+    commission_first: parseFloat(document.getElementById('cFirst').value) || 50,
+    commission_renew: parseFloat(document.getElementById('cRenew').value) || 20,
+    settle_min: parseFloat(document.getElementById('cMin').value) || 100
   };
   var b = document.getElementById('saveBtn');
   b.disabled = true; b.textContent = '保存中…';
