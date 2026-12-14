@@ -18,16 +18,25 @@ function dec(s) {
   while (s.length % 4) s += '=';
   try { return atob(s); } catch (e) { return ''; }
 }
-// 2026-12-14：码被塞进 a/b/c 三个长得一样的参数之一（随机位置，其余是垃圾），
-// 这里遍历解出合法的那一个。推广码：P+6 位；店号：8 位小写字母数字。
+// 2026-12-14：每个参数是一长串连续乱码（前缀随机 + 码 + 后缀随机，无分隔符）。
+// 这里对 a/b/c 三串逐个「遍历所有切分点」，解出格式合法的那个。
+function tryDecode(str) {
+  if (!str) return '';
+  for (var i = 0; i < str.length; i++) {
+    for (var j = i + 4; j <= str.length; j++) {
+      var sub = str.substring(i, j);
+      if (sub.length < 4 || sub.length > 24) continue;
+      var d = dec(sub);
+      if (d && (/^P[A-Z0-9]{6}$/.test(d) || /^[a-z0-9]{8}$/.test(d))) return d;
+    }
+  }
+  return '';
+}
 var params = new URLSearchParams(location.search);
 var ref = '';
 ['a', 'b', 'c'].forEach(function (k) {
   if (ref) return;
-  var v = params.get(k);
-  if (!v) return;
-  var d = dec(v);
-  if (d && (/^P[A-Z0-9]{6}$/.test(d) || /^[a-z0-9]{8}$/.test(d))) ref = d;
+  ref = tryDecode(params.get(k) || '');
 });
 // 兜底：老链接的 c= 直接明文
 if (!ref) {
