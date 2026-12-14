@@ -93,15 +93,45 @@ fetch(API, {
 });
 
 document.getElementById('dl').onclick = function () {
-  // 2026-12-14：直接下 COS 上的裸 APK（/studio/apk/diancan-raw.bin，octet-stream）。
-  // 之前 fetch 的是 .bin（zip 里套 apk），改名 .apk 装不上，而且没进度条。
-  var a = document.createElement('a');
-  a.href = 'https://vfaudio-1508942983.cos.ap-guangzhou.myqcloud.com/studio/apk/diancan-raw.bin';
-  a.download = '扫码点餐.apk';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  this.textContent = '已开始下载，看通知栏';
+  // 2026-12-14：COS 不允许对象带 .apk 扩展名（403），a[download] 跨域又被浏览器忽略
+  // → 文件会存成 diancan-raw.bin。这里用 XHR 拿 blob 再本地命名成 .apk，
+  // 同时用 onprogress 显示真实进度（之前 fetch 方式没有进度，看着像卡在 0）。
+  var btn = this;
+  var RAW = 'https://vfaudio-1508942983.cos.ap-guangzhou.myqcloud.com/studio/apk/diancan-raw.bin';
+  btn.disabled = true;
+  btn.textContent = '下载中 0%';
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', RAW);
+  xhr.responseType = 'blob';
+  xhr.onprogress = function (e) {
+    if (e.lengthComputable) {
+      btn.textContent = '下载中 ' + Math.round(e.loaded / e.total * 100) + '%';
+    }
+  };
+  xhr.onload = function () {
+    if (xhr.status !== 200) {
+      btn.disabled = false;
+      btn.textContent = '下载失败，重试';
+      alert('下载失败 HTTP ' + xhr.status + '，刷新页面再试');
+      return;
+    }
+    var blob = xhr.response;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '扫码点餐.apk';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    btn.disabled = false;
+    btn.textContent = '再下一次';
+  };
+  xhr.onerror = function () {
+    btn.disabled = false;
+    btn.textContent = '下载失败，重试';
+    alert('网络错误，刷新页面再试');
+  };
+  xhr.send();
 };
 </script>
 </body></html>
