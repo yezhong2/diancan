@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>推广赚钱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f3f5;color:#222;padding:14px 12px 60px}
+.hero{background:linear-gradient(135deg,#e8611c,#ff9a4d);color:#fff;border-radius:16px;padding:22px 20px;margin-bottom:12px}
+.hero h1{font-size:21px;font-weight:700}
+.hero p{font-size:13px;opacity:.92;margin-top:6px}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.code{font-size:34px;font-weight:800;color:#e8611c;text-align:center;letter-spacing:3px;margin:10px 0}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:600;margin-top:10px;background:#e8611c;color:#fff}
+.btn.ghost{background:#fff;color:#e8611c;border:1.5px solid #e8611c}
+.btn.gray{background:#f0f0f0;color:#555}
+.btn:disabled{opacity:.5}
+.stat{display:flex;text-align:center;margin:6px 0}
+.stat div{flex:1}
+.stat b{display:block;font-size:20px;color:#e8611c}
+.stat span{font-size:12px;color:#999}
+.muted{color:#999;font-size:13px}
+.rule{font-size:13px;color:#555;line-height:2}
+.rule b{color:#e8611c}
+.rec{font-size:13px;color:#666;padding:8px 0;border-bottom:1px solid #f4f4f4;display:flex;justify-content:space-between}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 22px;border-radius:12px;font-size:14px;display:none;z-index:99;max-width:84%;text-align:center;line-height:1.7}
+</style></head>
+<body>
+<div class="hero">
+  <h1>推广赚钱</h1>
+  <p>把推广码发给开餐馆的朋友，他们开通你就拿佣金</p>
+</div>
+
+<div class="card" id="genCard">
+  <p class="muted">你还没有推广码，点下面生成一个（免费，10 秒）</p>
+  <button class="btn" id="genBtn">生成我的推广码</button>
+</div>
+
+<div class="card" id="codeCard" style="display:none">
+  <p class="muted" style="text-align:center">我的推广码</p>
+  <div class="code" id="codeTxt">——</div>
+  <button class="btn ghost" id="copyBtn">复制推广码</button>
+</div>
+
+<div class="card" id="statCard" style="display:none">
+  <div class="stat">
+    <div><b id="sEarned">0</b><span>累计收入(元)</span></div>
+    <div><b id="sPending">0</b><span>待结算(元)</span></div>
+    <div><b id="sCount">0</b><span>已推广(家)</span></div>
+  </div>
+  <button class="btn" id="applyBtn">申请结算</button>
+  <p class="muted" id="applyTip" style="text-align:center;margin-top:8px"></p>
+</div>
+
+<div class="card" id="recCard" style="display:none">
+  <p style="font-weight:600;margin-bottom:6px">最近的佣金</p>
+  <div id="recList"></div>
+</div>
+
+<div class="card">
+  <p style="font-weight:600;margin-bottom:8px">怎么算钱</p>
+  <div class="rule">
+    · 朋友<b>首月</b>付费：你拿 <b id="rFirst">50%</b>（约 <b id="rFirstAmt">10</b> 元）<br>
+    · 之后每次<b>续费</b>：你拿 <b id="rRenew">20%</b>（约 <b id="rRenewAmt">4</b> 元）<br>
+    · 累计满 <b id="rMin">100</b> 元可申请结算，审核后转账<br>
+    · 同一台手机只能有一个推广码，不能推自己
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
+var DEVICE = localStorage.getItem('dc_device');
+if (!DEVICE) {
+  DEVICE = 'w' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  localStorage.setItem('dc_device', DEVICE);
+}
+var CODE = localStorage.getItem('dc_promo') || '';
+var INFO = null;
+
+function post(do_, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', API, true);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.onload = function () {
+    var j = null;
+    try { j = JSON.parse(x.responseText); } catch (e) {}
+    if (!j) { cb('服务器返回异常'); return; }
+    if (j.ok === false) { cb(j.error || '操作失败'); return; }
+    cb(null, j);
+  };
+  x.onerror = function () { cb('网络错误'); };
+  var b = body || {};
+  b.action = 'diancan'; b.do = do_;
+  x.send(JSON.stringify(b));
+}
+function toast(m, keep) {
+  var t = document.getElementById('toast');
+  t.innerHTML = m; t.style.display = 'block';
+  if (!keep) setTimeout(function () { t.style.display = 'none'; }, 2400);
+}
+
+function render() {
+  if (!CODE) {
+    document.getElementById('genCard').style.display = 'block';
+    document.getElementById('codeCard').style.display = 'none';
+    document.getElementById('statCard').style.display = 'none';
+    return;
+  }
+  document.getElementById('genCard').style.display = 'none';
+  document.getElementById('codeCard').style.display = 'block';
+  document.getElementById('codeTxt').textContent = CODE;
+  post('promo_info', { code: CODE }, function (err, r) {
+    if (err) { toast(err); return; }
+    INFO = r.promo;
+    document.getElementById('statCard').style.display = 'block';
+    document.getElementById('sEarned').textContent = (INFO.earned || 0).toFixed(2);
+    document.getElementById('sPending').textContent = (INFO.pending || 0).toFixed(2);
+    document.getElementById('sCount').textContent = INFO.count || 0;
+    var mn = INFO.settle_min || 100;
+    var can = (INFO.pending || 0) >= mn;
+    document.getElementById('applyBtn').disabled = !can;
+    document.getElementById('applyBtn').textContent = can ? '申请结算（' + (INFO.pending || 0).toFixed(2) + ' 元）' : '申请结算（满 ' + mn + ' 元可申请）';
+    document.getElementById('applyTip').textContent = can
+      ? '点上面按钮申请，审核后转账'
+      : '还差 ' + Math.max(0, mn - (INFO.pending || 0)).toFixed(2) + ' 元就能申请';
+    document.getElementById('rFirst').textContent = (INFO.commission_first || 50) + '%';
+    document.getElementById('rRenew').textContent = (INFO.commission_renew || 20) + '%';
+    document.getElementById('rFirstAmt').textContent = (19.9 * (INFO.commission_first || 50) / 100).toFixed(0);
+    document.getElementById('rRenewAmt').textContent = (19.9 * (INFO.commission_renew || 20) / 100).toFixed(0);
+    document.getElementById('rMin').textContent = mn;
+    var recs = INFO.records || [];
+    if (recs.length) {
+      document.getElementById('recCard').style.display = 'block';
+      var html = '';
+      recs.slice().reverse().forEach(function (x) {
+        var d = new Date((x.time || 0) * 1000);
+        html += '<div class="rec"><span>' + (x.type === 'first' ? '首月佣金' : '续费佣金') +
+          ' · ' + (x.shop || '') + '</span><span>+¥' + (x.amount || 0).toFixed(2) + '</span></div>';
+      });
+      document.getElementById('recList').innerHTML = html;
+    }
+  });
+}
+
+document.getElementById('genBtn').onclick = function () {
+  var b = this;
+  b.disabled = true; b.textContent = '生成中…';
+  post('promo_create', { device: DEVICE }, function (err, r) {
+    b.disabled = false; b.textContent = '生成我的推广码';
+    if (err) { toast(err); return; }
+    CODE = r.code;
+    localStorage.setItem('dc_promo', CODE);
+    toast('推广码：' + CODE);
+    render();
+  });
+};
+
+document.getElementById('copyBtn').onclick = function () {
+  var i = document.createElement('textarea');
+  i.value = CODE; document.body.appendChild(i); i.select();
+  try { document.execCommand('copy'); toast('已复制，发给朋友就行'); } catch (e) { toast('长按上面的码复制'); }
+  document.body.removeChild(i);
+};
+
+document.getElementById('applyBtn').onclick = function () {
+  var b = this;
+  b.disabled = true;
+  post('promo_apply', { code: CODE }, function (err, r) {
+    if (err) { b.disabled = false; toast(err); return; }
+    toast('已申请结算 ' + (r.amount || 0).toFixed(2) + ' 元，等审核转账');
+  });
+};
+
+render();
+</script>
+</body></html>
