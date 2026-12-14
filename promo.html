@@ -345,6 +345,16 @@ function showPoster(cv, name) {
   box.style.display = 'block';
   try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
 }
+// 2026-12-14：App 的 WebView 不认 a[download]（小老弟反馈：App 里点保存没反应）。
+// 有原生桥就走 AndroidApp.saveQr（0.1.6 起它支持 data: 开头的图，直接解 base64 写相册）；
+// 浏览器里还是原来的 a[download]。
+document.getElementById('posterDl').onclick = function (e) {
+  if (window.AndroidApp && AndroidApp.saveQr) {
+    e.preventDefault();
+    AndroidApp.saveQr(this.href, this.getAttribute('download') || '扫码点餐.png');
+    toast('正在保存到相册…');
+  }
+};
 document.getElementById('posterBtn').onclick = function () {
   var b = this; b.disabled = true; b.textContent = '生成中…';
   _qrImage(_shareLink(), 600).then(function (q) {
