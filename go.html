@@ -11,8 +11,16 @@ font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#999;ba
 <script>
 // 2026-12-14：推广/邀请链接走这里。先把码写进本机，再 replace 到建店页——
 // 地址栏只剩 shop.html，对方看不到码，也没法删。
-var c = (new URLSearchParams(location.search)).get('c') || '';
-if (c) { try { localStorage.setItem('dc_ref', c); } catch (e) {} }
+// 2026-12-14：码经过 base64url 编码，混在 v/from/lang 这类正常参数里，
+// 对方看不出 a=xxx 是推广码（P718HRM → UDcxOEhSTQ）。
+function dec(s) {
+  s = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  try { return atob(s); } catch (e) { return ''; }
+}
+var a = (new URLSearchParams(location.search)).get('a') || '';
+var ref = a ? dec(a) : ((new URLSearchParams(location.search)).get('c') || '');
+if (ref) { try { localStorage.setItem('dc_ref', ref); } catch (e) {} }
 setTimeout(function () { location.replace('shop.html'); }, 60);
 </script>
 </body></html>
