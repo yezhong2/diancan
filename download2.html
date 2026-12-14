@@ -46,12 +46,7 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
   <div id="gate">
     <a class="dl" id="goShop" href="shop.html" style="text-decoration:none">先建店，建完就能下载</a>
     <p class="meta" style="margin-top:14px;line-height:1.8">先建店再下载：朋友给你的邀请奖励、<br>推广员拿的佣金，都靠建店这一步记上</p>
-    <p class="meta" style="margin-top:10px"><a href="javascript:void(0)" id="haveShop" style="color:#fff;text-decoration:underline">已经有店了？输入店号直接下载</a></p>
-    <div id="boxShop" style="display:none;margin-top:12px">
-      <input id="inpShop" placeholder="输入 8 位店号" maxlength="12"
-        style="width:100%;max-width:250px;padding:12px 14px;border-radius:10px;border:0;font-size:15px;text-align:center">
-      <button class="dl" id="btnShop" style="margin-top:10px;padding:12px 30px;font-size:15px">验证并下载</button>
-    </div>
+    <p class="meta" style="margin-top:10px"><a href="javascript:void(0)" id="haveShop" style="color:#fff;text-decoration:underline">已经有店了？先去登录</a></p>
   </div>
   <p class="meta" id="meta">正在获取版本…</p>
 </div>
@@ -114,40 +109,17 @@ function showDL() {
   document.getElementById('gate').style.display = 'none';
 }
 
-// 本机建过店（shop.html 里存了 dc.shop），或者之前输店号验证过 → 直接给下载
+// 本机建过店（shop.html 里建完或登录后都会存 dc.shop）→ 直接给下载
 var localShop = '';
 try {
   var S0 = JSON.parse(localStorage.getItem('dc') || '{}');
-  localShop = S0.shop || localStorage.getItem('dc_dl_ok') || '';
+  localShop = S0.shop || '';
 } catch (e) {}
 if (localShop) showDL();
 
+// 已经有店（换手机 / 清了缓存）：去登一下就回来，不给「输店号直接下」的口子
 document.getElementById('haveShop').onclick = function () {
-  var b = document.getElementById('boxShop');
-  b.style.display = (b.style.display === 'none') ? 'block' : 'none';
-};
-
-document.getElementById('btnShop').onclick = function () {
-  var sid = document.getElementById('inpShop').value.trim().toLowerCase();
-  if (!sid) { alert('先填店号'); return; }
-  var b = this;
-  b.disabled = true; b.textContent = '查一下…';
-  fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'diancan', do: 'shop_exists', shop: sid })
-  }).then(function (r) { return r.json(); }).then(function (j) {
-    b.disabled = false; b.textContent = '验证并下载';
-    if (j && j.exists) {
-      try { localStorage.setItem('dc_dl_ok', sid); } catch (e) {}
-      showDL();
-    } else {
-      alert('没查到这个店号。店号在建店成功那页（8 位字母数字）；想不起来就重新建店，或者用建店时的店号+密码登录看一眼。');
-    }
-  }).catch(function () {
-    b.disabled = false; b.textContent = '验证并下载';
-    alert('网络不太行，过一会儿再点一次');
-  });
+  location.href = IS_GH ? 'shop.html#login' : (API + '?action=diancan&p=shop#login');
 };
 
 document.getElementById('dl').onclick = function () {
