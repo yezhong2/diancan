@@ -93,25 +93,15 @@ fetch(API, {
 });
 
 document.getElementById('dl').onclick = function () {
-  var btn = this;
-  if (!BIN) { alert('下载地址还没准备好，刷新页面再试'); return; }
-  btn.disabled = true;
-  btn.textContent = '下载中…';
-  fetch(BIN).then(function (r) { return r.blob(); }).then(function (blob) {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = '扫码点餐.apk';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
-    btn.disabled = false;
-    btn.textContent = '再下一次';
-  }).catch(function (e) {
-    btn.disabled = false;
-    btn.textContent = '下载失败，重试';
-    alert('下载失败：' + (e && e.message ? e.message : e) + '\\n可以把这行复制到浏览器打开：\\n' + BIN);
-  });
+  // 2026-12-14：直接下 COS 上的裸 APK（/studio/apk/diancan-raw.bin，octet-stream）。
+  // 之前 fetch 的是 .bin（zip 里套 apk），改名 .apk 装不上，而且没进度条。
+  var a = document.createElement('a');
+  a.href = 'https://vfaudio-1508942983.cos.ap-guangzhou.myqcloud.com/studio/apk/diancan-raw.bin';
+  a.download = '扫码点餐.apk';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  this.textContent = '已开始下载，看通知栏';
 };
 </script>
 </body></html>
