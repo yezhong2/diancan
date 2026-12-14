@@ -96,6 +96,14 @@ td.money{color:#e8611c;font-weight:600;white-space:nowrap}
     <span class="fix">修法：等缓存，或重存一次菜单</span>
   </div>
   <div class="faq">
+    <b>Q：改了页面，打开还是旧的？</b><br>
+    先分清是「云函数没更新」还是「GitHub 缓存」：<br>
+    ① 直接开云函数地址（<span class="tag">?action=diancan&amp;p=页面名</span>）——返回还是旧的，说明云函数<b>滚动更新没完成</b>，等 30 秒或重新部署<br>
+    ② 云函数已是新的、页面还是旧的 → <b>GitHub Pages 缓存</b>（10 分钟）<br>
+    ③ 急着看：换文件名（如 <span class="tag">promo2.html</span>）绕过缓存<br>
+    <span class="fix">修法：先验云函数返回内容，再等 GitHub 缓存</span>
+  </div>
+  <div class="faq">
     <b>Q：顾客付款了，看板没显示？</b><br>
     看板每 5 秒刷新一次，点「刷新」按钮。还不行看订单号在云端有没有（找我看后台）。<br>
     <span class="fix">修法：刷新看板，查后台</span>
