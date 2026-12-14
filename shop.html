@@ -387,6 +387,8 @@ function renderHome() {
         ((s.new_shops && s.new_shops.length) ? '<p style="font-size:13px;color:#1a73e8">🆕 新开：' + esc(s.new_shops.join('、')) + '</p>' : '') +
         ((s.gone_shops && s.gone_shops.length) ? '<p style="font-size:13px;color:#888">➖ 少了：' + esc(s.gone_shops.join('、')) + '</p>' : '') +
         (s.ai ? '<div style="background:#fff8f2;border:1px solid #ffe2cc;border-radius:10px;padding:10px 12px;font-size:13px;color:#a8642e;line-height:1.8;margin-top:8px">🤖 ' + esc(s.ai) + '</div>' : '') +
+        ((s.ai_cats && s.ai_cats.length) ? '<div style="background:#f7fbff;border:1px solid #d8e8f7;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.8;margin-top:8px"><b>🤖 各家品类对你的影响</b>' + s.ai_cats.map(function (c) { return '<div style="margin-top:4px"><b>' + esc(c.cat) + '</b>：' + esc(c.impact) + '</div>'; }).join('') + '</div>' : '') +
+        ((s.ai_areas && s.ai_areas.length) ? '<div style="background:#f7fff9;border:1px solid #cdebd6;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.8;margin-top:8px"><b>🤖 各方面分析</b>' + s.ai_areas.map(function (a) { return '<div style="margin-top:4px"><b>' + esc(a.name) + '</b>：' + esc(a.text) + '</div>'; }).join('') + '</div>' : '') +
         '<div style="margin-top:10px;font-size:13px;line-height:1.9">' + ((s.nearby || []).slice(0, 8).map(function (x) {
           return '<div style="display:flex;justify-content:space-between"><span>' + esc(x.name) + '</span><span class="muted">' + (x.dist || 0) + '米' + (x.rating ? ' · ' + x.rating + '分' : '') + (x.cost ? ' · 人均' + x.cost : '') + '</span></div>';
         }).join('') || '') + '</div>';
