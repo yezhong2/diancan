@@ -244,6 +244,7 @@ function renderHome() {
     '<div class="card"><h2>手机上装个 App</h2>' +
     '<p class="muted">装 App 后客人下单手机会响，不用一直开着网页。建过店了，随时可以装。</p>' +
     '<button class="btn" id="getAppBtn">下载安卓版 App</button></div>' +
+    '<div class="card" id="alertCard" style="display:none"><h2>今日提醒</h2><div id="alertBox"></div></div>' +
     '<div class="card"><h2>周边同类对比</h2>' +
     '<div id="areaBox"><p class="muted">加载中…</p></div></div>' +
     '<div class="card"><h2>联系客服</h2>' +
@@ -340,21 +341,58 @@ function renderHome() {
       }
       var s = r.snap || {};
       var fac = s.fac || {};
+      // 2026-12-14：今日提醒（会员/菜单/订单/附近变化/评分）
+      var ac = document.getElementById('alertCard');
+      var ab = document.getElementById('alertBox');
+      if (ac && ab) {
+        var al = s.alerts || [];
+        if (al.length) {
+          ac.style.display = 'block';
+          ab.innerHTML = al.map(function (t) {
+            return '<div style="padding:6px 0;font-size:13px;line-height:1.7;border-bottom:1px solid #f6f6f6">⚠️ ' + esc(t) + '</div>';
+          }).join('');
+        } else {
+          ac.style.display = 'none';
+        }
+      }
+      // 我的评分（和附近比排名）
+      var myR = s.my_rating || 0;
+      var ratedN = (s.nearby || []).filter(function (x) { return x.rating > 0; }).length;
+      var ratingLine = myR > 0
+        ? ('<p style="font-size:13px;margin-top:6px">你家评分 <b>' + myR + '</b>' +
+           ((s.my_rank || 0) ? (' · 附近排第 <b>' + s.my_rank + '</b> 名（' + ratedN + ' 家有评分）') : '') + '</p>')
+        : '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="myRatingInp" placeholder="填你家评分，比如 4.5" style="flex:1"><button id="myRatingSave" style="border:0;background:#fff3e9;color:#e8611c;border-radius:8px;padding:0 12px;font-size:13px;white-space:nowrap">保存</button></div>';
+      var rd = s.rating_dist || {};
       var html = '<div style="display:flex;justify-content:space-between;align-items:center">' +
         '<b style="font-size:22px;color:#e8611c">位置分 ' + (s.score || 0) + '</b>' +
         '<button id="areaRefresh" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:6px 12px;font-size:13px">刷新</button></div>' +
         '<p class="muted" style="font-size:12px;margin-top:4px">' + esc(s.addr || '') + '</p>' +
         '<p class="muted" style="font-size:13px;line-height:1.9">1 公里内同类 <b>' + (s.n_same || 0) + '</b> 家' +
-        (s.avg_rating ? ' · 平均分 <b>' + s.avg_rating + '</b>' : '') + '<br>' +
+        (s.avg_rating ? ' · 平均分 <b>' + s.avg_rating + '</b>' : '') +
+        (s.cost_avg ? ' · 人均约 <b>' + s.cost_avg + '</b> 元' : '') + '<br>' +
         '小区 ' + (fac['住宅小区'] || 0) + ' · 写字楼 ' + (fac['写字楼'] || 0) + ' · 学校 ' + (fac['学校'] || 0) + ' · 地铁 ' + (fac['地铁站'] || 0) + ' · 公交 ' + (fac['公交站'] || 0) + '</p>' +
+        ratingLine +
+        (rd['4.5+'] != null ? '<p class="muted" style="font-size:12px;margin-top:4px">评分分布：4.5+ ' + (rd['4.5+'] || 0) + ' · 4.0-4.5 ' + (rd['4.0-4.5'] || 0) + ' · 3.5-4.0 ' + (rd['3.5-4.0'] || 0) + ' · 3.5 以下 ' + (rd['<3.5'] || 0) + '</p>' : '') +
         ((s.new_shops && s.new_shops.length) ? '<p style="font-size:13px;color:#1a73e8">🆕 新开：' + esc(s.new_shops.join('、')) + '</p>' : '') +
         ((s.gone_shops && s.gone_shops.length) ? '<p style="font-size:13px;color:#888">➖ 少了：' + esc(s.gone_shops.join('、')) + '</p>' : '') +
         (s.ai ? '<div style="background:#fff8f2;border:1px solid #ffe2cc;border-radius:10px;padding:10px 12px;font-size:13px;color:#a8642e;line-height:1.8;margin-top:8px">🤖 ' + esc(s.ai) + '</div>' : '') +
         '<div style="margin-top:10px;font-size:13px;line-height:1.9">' + ((s.nearby || []).slice(0, 8).map(function (x) {
-          return '<div style="display:flex;justify-content:space-between"><span>' + esc(x.name) + '</span><span class="muted">' + (x.dist || 0) + '米' + (x.rating ? ' · ' + x.rating + '分' : '') + '</span></div>';
+          return '<div style="display:flex;justify-content:space-between"><span>' + esc(x.name) + '</span><span class="muted">' + (x.dist || 0) + '米' + (x.rating ? ' · ' + x.rating + '分' : '') + (x.cost ? ' · 人均' + x.cost : '') + '</span></div>';
         }).join('') || '') + '</div>';
       box.innerHTML = html;
       document.getElementById('areaRefresh').onclick = function () { loadArea(true); };
+      var mrBtn = document.getElementById('myRatingSave');
+      if (mrBtn) {
+        mrBtn.onclick = function () {
+          var v = document.getElementById('myRatingInp').value.trim();
+          if (!v) { toast('先填评分'); return; }
+          api('shop_setrating', { rating: parseFloat(v) }, function (err2) {
+            if (err2) { toast(err2); return; }
+            toast('已保存评分');
+            loadArea();
+          });
+        };
+      }
     });
   }
   loadArea();
