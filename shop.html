@@ -40,6 +40,8 @@ input:focus{border-color:#e8611c}
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var S = {};
 var M = null;
+// 2026-12-14：推广链接带 ?ref=码，建店时自动填进邀请码框（老板不用手填）
+var REF = (new URLSearchParams(location.search)).get('ref') || '';
 var busy = false;
 
 try { S = JSON.parse(localStorage.getItem('dc') || '{}'); } catch (e) { S = {}; }
@@ -98,6 +100,13 @@ function renderCreate() {
     });
   };
   document.getElementById('loginBtn').onclick = renderLogin;
+  // 2026-12-14：链接带 ref（推广链接）时自动填进邀请码框
+  var fc = document.getElementById('friendCode');
+  if (fc && REF) {
+    fc.value = REF;
+    var lbl = fc.parentNode ? fc.parentNode.querySelector('.lbl') : null;
+    if (lbl) lbl.textContent = '朋友邀请你来的（已自动填好，填完建店多送 30 天）';
+  }
 }
 
 function renderLogin() {
