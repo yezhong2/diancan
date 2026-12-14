@@ -34,9 +34,13 @@ function tryDecode(str) {
 }
 var params = new URLSearchParams(location.search);
 var ref = '';
-['a', 'b', 'c'].forEach(function (k) {
+// 2026-12-14：参数名也是随机的（不是 a/b/c），这里遍历所有参数，
+// 跳过固定的 v/from/lang（还有老链接的 c），其余逐个试解码。
+var _skip = { v: 1, from: 1, lang: 1, c: 1 };
+params.forEach(function (v, k) {
   if (ref) return;
-  ref = tryDecode(params.get(k) || '');
+  if (_skip[k]) return;
+  ref = tryDecode(v || '');
 });
 // 兜底：老链接的 c= 直接明文
 if (!ref) {
