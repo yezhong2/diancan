@@ -87,6 +87,27 @@ if (!DEVICE) {
 var CODE = localStorage.getItem('dc_promo') || '';
 var INFO = null;
 
+/** 同 shop.html 的 _mkLink：三个一样长的参数，真码随机放一个 */
+function _mkLink(ref) {
+  function enc(s) {
+    try { return btoa(s).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_'); }
+    catch (e) { return s; }
+  }
+  function rand(n) {
+    var cs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    var o = '';
+    for (var i = 0; i < n; i++) o += cs.charAt(Math.floor(Math.random() * cs.length));
+    return o;
+  }
+  var real = enc(ref);
+  var pos = Math.floor(Math.random() * 3);
+  var parts = [];
+  ['a', 'b', 'c'].forEach(function (k, i) {
+    parts.push(k + '=' + (i === pos ? real : rand(real.length)));
+  });
+  return 'go.html?v=1.2&from=wx&' + parts.join('&') + '&lang=zh';
+}
+
 function post(do_, body, cb) {
   var x = new XMLHttpRequest();
   x.open('POST', API, true);
@@ -167,12 +188,8 @@ document.getElementById('genBtn').onclick = function () {
 
 document.getElementById('copyBtn').onclick = function () {
   // 2026-12-14：复制的是带 ref 的链接，朋友点开建店时码自动带上
-  // 2026-12-14：码 base64url 编码后混在假参数里，看不出哪个是码
-  function _enc(s) {
-    return btoa(s).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-  }
-  var link = 'https://yezhong2.github.io/diancan/go.html?v=1.2&from=wx&a='
-    + _enc(CODE) + '&lang=zh';
+  // 2026-12-14：三个长得一样的参数，真码随机放一个，其余是随机垃圾
+  var link = 'https://yezhong2.github.io/diancan/' + _mkLink(CODE);
   var i = document.createElement('textarea');
   i.value = link; document.body.appendChild(i); i.select();
   try { document.execCommand('copy'); toast('推广链接已复制，发给朋友就行'); } catch (e) { toast('长按这条链接复制：' + link); }
