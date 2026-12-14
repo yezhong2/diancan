@@ -218,6 +218,9 @@ function renderHome() {
     '<button class="btn ghost" id="memberBtn">会员 / 邀请好友</button>' +
     '<button class="btn gray" id="inviteBtn" style="margin-top:8px">邀请朋友开店（你也送 30 天）</button>' +
     '</div>' +
+    '<div class="card"><h2>手机上装个 App</h2>' +
+    '<p class="muted">装 App 后客人下单手机会响，不用一直开着网页。建过店了，随时可以装。</p>' +
+    '<button class="btn" id="getAppBtn">下载安卓版 App</button></div>' +
     '<div class="card"><h2>菜单</h2>' +
     '<p class="muted" id="menuInfo">加载中…</p>' +
     '<button class="btn" id="upBtn">拍菜单照片 / 选图识别</button>' +
@@ -276,6 +279,12 @@ function renderHome() {
     i.value = link; document.body.appendChild(i); i.select();
     try { document.execCommand('copy'); toast('邀请链接已复制，发给朋友开店'); } catch (e) { toast('长按复制：' + link); }
     document.body.removeChild(i);
+  };
+  document.getElementById('getAppBtn').onclick = function () {
+    // 2026-12-14：建完店才给下载入口（和下载页那边同一个口径）
+    location.href = /github\.io$/.test(location.hostname)
+      ? (dir + 'download.html')
+      : (API + '?action=diancan&p=download');
   };
   document.getElementById('memberBtn').onclick = function () {
     if (window.AndroidApp && AndroidApp.openMember) {
