@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>正在打开…</title>
+<style>
+body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;
+font:14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#999;background:#f6f7f9}
+</style></head><body>
+<div>正在打开…</div>
+<script>
+// 2026-12-14：推广/邀请链接走这里。先把码写进本机，再 replace 到建店页——
+// 地址栏只剩 shop.html，对方看不到码，也没法删。
+var c = (new URLSearchParams(location.search)).get('c') || '';
+if (c) { try { localStorage.setItem('dc_ref', c); } catch (e) {} }
+setTimeout(function () { location.replace('shop.html'); }, 60);
+</script>
+</body></html>
