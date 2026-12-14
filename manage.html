@@ -70,11 +70,17 @@ function renderLogin() {
   document.getElementById('loginBtn').onclick = function () {
     var k = document.getElementById('adm').value.trim();
     if (!k) { toast('先填密码'); return; }
-    KEY = k;
-    post({ action:'diancan', do:'config_get' }, function (err, r) {
-      if (err) { KEY = ''; toast(err); return; }
+    var b = this; b.disabled = true; b.textContent = '验证中…';
+    // 2026-12-14：改调 admin_check（真验证），之前 config_get 是公开接口，密码错了也放行
+    post({ action:'diancan', do:'admin_check', admin: k }, function (err) {
+      b.disabled = false; b.textContent = '进入';
+      if (err) { toast('密码不对：' + err); return; }
+      KEY = k;
       localStorage.setItem('dc_admin', KEY);
-      CFG = r.config; renderPanel();
+      post({ action:'diancan', do:'config_get' }, function (err2, r) {
+        if (err2) { toast(err2); return; }
+        CFG = r.config; renderPanel();
+      });
     });
   };
 }
@@ -105,6 +111,13 @@ function renderPanel() {
     '<div class="row"><div class="lbl">图片地址</div><input type="text" id="adImg" value="' + esc(d.img || '') + '" placeholder="https://... 图片直接外链"></div>' +
     '<div class="row"><div class="lbl">点击跳转（选填）</div><input type="text" id="adUrl" value="' + esc(d.url || '') + '" placeholder="https://..."></div>' +
     '<div class="row"><div class="lbl">广告文字（选填，图片没加载时显示）</div><input type="text" id="adText" value="' + esc(d.text || '') + '"></div>' +
+    '</div>' +
+
+    '<div class="card"><h2>推广员公告</h2>' +
+    '<div class="sw"><span>显示公告</span><input type="checkbox" id="paShow"' + ((CFG.promo_announce || {}).show ? ' checked' : '') + '></div>' +
+    '<div class="row"><div class="lbl">标题</div><input type="text" id="paTitle" value="' + esc((CFG.promo_announce || {}).title || '') + '" placeholder="例如：关于佣金比例调整的说明"></div>' +
+    '<div class="row"><div class="lbl">正文</div><textarea id="paBody" rows="4" placeholder="说明为什么调比例、什么时候生效">' + esc((CFG.promo_announce || {}).body || '') + '</textarea></div>' +
+    '<div class="row"><div class="lbl">生效日期（选填）</div><input type="text" id="paTime" value="' + esc((CFG.promo_announce || {}).time || '') + '" placeholder="2026-12-14"></div>' +
     '</div>' +
 
     '<div class="card"><h2>推销员佣金</h2>' +
@@ -175,6 +188,12 @@ function save() {
       url: document.getElementById('adUrl').value.trim(),
       text: document.getElementById('adText').value.trim()
     },
+    promo_announce: {
+      show: document.getElementById('paShow').checked,
+      title: document.getElementById('paTitle').value,
+      body: document.getElementById('paBody').value,
+      time: document.getElementById('paTime').value
+    },
     commission_first: parseFloat(document.getElementById('cFirst').value) || 50,
     commission_renew: parseFloat(document.getElementById('cRenew').value) || 20,
     settle_min: parseFloat(document.getElementById('cMin').value) || 100
@@ -183,7 +202,15 @@ function save() {
   b.disabled = true; b.textContent = '保存中…';
   post({ action:'diancan', do:'config_save', admin: KEY, config: cfg }, function (err, r) {
     b.disabled = false; b.textContent = '保存全部';
-    if (err) { toast(err); return; }
+    if (err) {
+      if (String(err).indexOf('管理员') >= 0) {
+        localStorage.removeItem('dc_admin'); KEY = '';
+        toast('密码失效了，请重新登录');
+        renderLogin();
+        return;
+      }
+      toast(err); return;
+    }
     CFG = r.config;
     toast('已保存：价格 ' + CFG.price + ' 元/月' + (CFG.ad.on ? '，广告已开' : '') + (CFG.announce.show ? '，公告已开' : ''));
   });
