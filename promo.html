@@ -172,6 +172,19 @@ document.getElementById('applyBtn').onclick = function () {
   });
 };
 
+// 2026-12-14：推广员公告（管理后台可勾选显示/隐藏）
+post('config_get', {}, function (err, r) {
+  if (err) return;
+  var pa = ((r.config || {}).promo_announce) || {};
+  if (!pa.show || (!pa.title && !pa.body)) return;
+  var box = document.getElementById('announceBox');
+  if (!box) return;
+  document.getElementById('annTitle').textContent = pa.title || '';
+  document.getElementById('annBody').textContent = pa.body || '';
+  document.getElementById('annTime').textContent = pa.time ? '生效日期：' + pa.time : '';
+  box.style.display = 'block';
+});
+
 render();
 </script>
 </body></html>
