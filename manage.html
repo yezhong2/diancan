@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>点餐管理后台</title>
+<title>点餐后台管理</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f3f5;color:#222;padding:14px 12px 90px}
@@ -25,6 +25,16 @@ input:focus,textarea:focus{border-color:#e8611c}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
+<div id="askDlg" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:98;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;padding:18px;margin:0 24px;flex:1;max-width:420px">
+    <p id="askMsg" style="font-size:15px;line-height:1.7;white-space:pre-wrap"></p>
+    <input type="text" id="askInput" style="display:none;margin-top:12px" />
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button id="askCancel" onclick="_askCancel()" style="flex:1;border:0;border-radius:8px;padding:12px;font-size:15px;background:#f0f0f0;color:#555">取消</button>
+      <button id="askOk" onclick="_askOk()" style="flex:1;border:0;border-radius:8px;padding:12px;font-size:15px;background:#e8611c;color:#fff">确定</button>
+    </div>
+  </div>
+</div>
 <script>
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var KEY = localStorage.getItem('dc_admin') || '';
@@ -63,7 +73,7 @@ function render() {
 
 function renderLogin() {
   document.getElementById('app').innerHTML =
-    '<div class="card"><h1>点餐管理后台</h1>' +
+    '<div class="card"><h1>点餐后台管理</h1>' +
     '<p class="muted" style="margin-bottom:14px">改价格、写公告、配广告位。需要管理员密码。</p>' +
     '<div class="row"><div class="lbl">管理员密码</div><input type="text" id="adm" placeholder="工作台管理员密码"></div>' +
     '<button class="btn" id="loginBtn">进入</button></div>';
@@ -89,9 +99,17 @@ function renderPanel() {
   var a = CFG.announce || {};
   var d = CFG.ad || {};
   document.getElementById('app').innerHTML =
-    '<div class="card"><h1>点餐管理后台 <span class="tag">已登录</span></h1>' +
+    '<div class="card"><h1>点餐后台管理 <span class="tag">已登录</span></h1>' +
     '<p class="muted">改完点最下面「保存全部」</p>' +
     '<a href="guide.html" style="display:inline-block;margin-top:12px;background:#fff3e9;color:#e8611c;border-radius:8px;padding:9px 16px;font-size:14px;text-decoration:none">📖 运维手册（什么时候做什么）</a></div>' +
+
+    '<div class="card"><h2>数据总览</h2>' +
+    '<div id="ovBox"><p class="muted">加载中…</p></div>' +
+    '<button class="btn ghost" id="reloadStats" style="margin-top:8px">刷新数据</button></div>' +
+
+    '<div class="card"><h2>老板管理</h2>' +
+    '<p class="muted" style="margin-bottom:8px">关掉的店、建店很久没用的店可以删掉（删了不能恢复）</p>' +
+    '<div id="shopList"><p class="muted">加载中…</p></div></div>' +
 
     '<div class="card"><h2>订阅价格</h2>' +
     '<div class="row"><div class="lbl">多少钱一个月（元）</div><input type="number" id="price" step="0.1" value="' + (CFG.price || 19.9) + '"></div>' +
@@ -135,6 +153,8 @@ function renderPanel() {
     '<button class="btn" id="saveBtn">保存全部</button>' +
     '<button class="btn gray" id="logoutBtn">退出</button></div>';
   loadPromoList();
+  loadStats();
+  document.getElementById('reloadStats').onclick = loadStats;
   document.getElementById('saveBtn').onclick = save;
   document.getElementById('logoutBtn').onclick = function () {
     if (!confirm('退出后要重新输密码，确定？')) return;
@@ -156,11 +176,121 @@ function loadPromoList() {
         (x.apply_at ? ' <span class="tag">已申请</span>' : '') +
         '<div class="muted" style="font-size:12px">推广 ' + (x.count || 0) + ' 家 · 累计 ¥' + (x.earned || 0).toFixed(2) + '</div></div>' +
         '<div style="text-align:right"><div style="color:#e8611c;font-weight:600">¥' + (x.pending || 0).toFixed(2) + '</div>' +
-        (x.pending > 0 ? '<button onclick="settlePromo(\'' + x.code + '\')" style="border:0;background:#e8611c;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;margin-top:4px">已结算</button>' : '') +
+        '<div style="margin-top:4px">' +
+        (x.pending > 0 ? '<button onclick="settlePromo(\'' + x.code + '\')" style="border:0;background:#e8611c;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px">已结算</button>' : '') +
+        '<button onclick="zeroPromo(\'' + x.code + '\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:4px 10px;font-size:12px;margin-left:4px">清零</button>' +
+        '<button onclick="delPromo(\'' + x.code + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:4px 10px;font-size:12px;margin-left:4px">删除</button>' +
+        '</div></div></div>';
+    });
+    box.innerHTML = html;
+  });
+}
+
+// ===== 2026-12-14：数据总览 + 老板管理（删改）=====
+function loadStats() {
+  var ov = document.getElementById('ovBox');
+  var box = document.getElementById('shopList');
+  if (!ov) return;
+  post({ action: 'diancan', do: 'admin_stats', admin: KEY }, function (err, r) {
+    if (err) { ov.innerHTML = '<p class="muted">' + esc(err) + '</p>'; return; }
+    var o = r.overview || {};
+    function cell(n, t) {
+      return '<div style="flex:0 0 33.33%;padding:8px 0"><b style="font-size:22px;color:#e8611c">' + (n == null ? 0 : n) + '</b><br><span class="muted" style="font-size:12px">' + t + '</span></div>';
+    }
+    ov.innerHTML = '<div style="display:flex;flex-wrap:wrap;text-align:center">' +
+      cell(o.shops, '老板总数') + cell(o.active, '有效（未过期）') + cell(o.expired, '已过期') +
+      cell(o.promos, '推广员') + cell(o.with_menu, '有菜单的店') + cell(o.orders, '订单总数') +
+      '</div>';
+    var list = r.list || [];
+    if (!list.length) { box.innerHTML = '<p class="muted">还没有老板</p>'; return; }
+    var html = '';
+    list.forEach(function (x) {
+      var d = new Date((x.created || 0) * 1000);
+      var cd = (d.getMonth() + 1) + '-' + d.getDate();
+      var st = x.days > 0 ? ('剩 ' + x.days + ' 天') : '已过期';
+      html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
+        '<div style="display:flex;justify-content:space-between"><b>' + esc(x.name || '（没名字）') + '</b>' +
+        '<span style="font-size:13px;color:' + (x.days > 0 ? '#888' : '#d33') + '">' + st + '</span></div>' +
+        '<div class="muted" style="font-size:12px">' + x.shop + ' · ' + cd + ' 建店 · ' +
+        (x.has_menu ? '有菜单' : '没传过菜单') + ' · ' + (x.orders || 0) + ' 单' +
+        (x.promo ? ' · 推广 ' + esc(x.promo) : '') +
+        (x.invited_by ? ' · 邀请 ' + esc(x.invited_by) : '') + '</div>' +
+        '<div style="margin-top:6px;display:flex;gap:6px">' +
+        '<button onclick="editShop(\'' + x.shop + '\',\'add30\')" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:5px 10px;font-size:12px">+30 天</button>' +
+        '<button onclick="editShop(\'' + x.shop + '\',\'name\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:5px 10px;font-size:12px">改名</button>' +
+        '<button onclick="delShop(\'' + x.shop + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:5px 10px;font-size:12px">删除</button>' +
         '</div></div>';
     });
     box.innerHTML = html;
   });
+}
+function editShop(shop, kind) {
+  if (kind === 'add30') {
+    post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: shop, add_days: 30 }, function (err) {
+      if (err) { toast(err); return; }
+      toast('已加 30 天');
+      loadStats();
+    });
+    return;
+  }
+  askText('新的店名（店号 ' + shop + '）：', '', function (nm) {
+    nm = String(nm || '').trim();
+    if (!nm) { toast('店名不能空'); return; }
+    post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: shop, name: nm }, function (err) {
+      if (err) { toast(err); return; }
+      toast('已改成：' + nm);
+      loadStats();
+    });
+  });
+}
+function delShop(shop) {
+  askConfirm('删掉 ' + shop + ' 的全部数据？\n删了不能恢复，老板也登不回来了！', function () {
+    post({ action: 'diancan', do: 'shop_del', admin: KEY, shop: shop }, function (err, r) {
+      if (err) { toast(err); return; }
+      toast('已删 ' + shop + '（' + (r.deleted || 0) + ' 个文件）');
+      loadStats();
+    });
+  });
+}
+function delPromo(code) {
+  askConfirm('删掉推广码 ' + code + '？\n他的佣金记录也会一起删掉。', function () {
+    post({ action: 'diancan', do: 'promo_del', admin: KEY, code: code }, function (err) {
+      if (err) { toast(err); return; }
+      toast('已删除推广码 ' + code);
+      loadPromoList();
+    });
+  });
+}
+function zeroPromo(code) {
+  askConfirm('把 ' + code + ' 的佣金数据清零？\n累计收入/待结算/已结算/推广家数/记录全清。', function () {
+    post({ action: 'diancan', do: 'promo_edit', admin: KEY, code: code, zero: 1 }, function (err) {
+      if (err) { toast(err); return; }
+      toast('已清零 ' + code);
+      loadPromoList();
+    });
+  });
+}
+// 页面自己的弹层（不用 window.confirm/prompt —— App 的 WebView 里它们不靠谱）
+var _askCb = null;
+function _askShow(msg, inputVal, cb) {
+  document.getElementById('askMsg').textContent = msg;
+  var inp = document.getElementById('askInput');
+  if (inputVal === null) { inp.style.display = 'none'; inp.value = ''; }
+  else { inp.style.display = 'block'; inp.value = inputVal; }
+  _askCb = cb;
+  document.getElementById('askDlg').style.display = 'flex';
+}
+function askConfirm(msg, cb) { _askShow(msg, null, cb); }
+function askText(msg, def, cb) { _askShow(msg, def || '', cb); }
+function _askOk() {
+  var inp = document.getElementById('askInput');
+  var v = inp.style.display === 'none' ? true : inp.value;
+  document.getElementById('askDlg').style.display = 'none';
+  if (_askCb) { var f = _askCb; _askCb = null; f(v); }
+}
+function _askCancel() {
+  document.getElementById('askDlg').style.display = 'none';
+  _askCb = null;
 }
 
 function settlePromo(code) {
