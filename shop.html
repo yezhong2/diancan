@@ -55,15 +55,29 @@ function _mkLink(ref) {
     for (var i = 0; i < n; i++) o += cs.charAt(Math.floor(Math.random() * cs.length));
     return o;
   }
-  // 2026-12-14：真码夹在一长串连续乱码中间，无分隔符、长度随机——
-  // 对方看不出从哪删到哪，三个参数还长得一样。
+  function randName(n) {
+    var cs = 'abcdefghijklmnopqrstuvwxyz';
+    var o = '';
+    for (var i = 0; i < n; i++) o += cs.charAt(Math.floor(Math.random() * cs.length));
+    return o;
+  }
+  // 2026-12-14：真码夹在一长串连续乱码中间（无分隔符），
+  // 参数名也是 2-4 位随机小写字母（不是 a/b/c），顺序再打乱——
+  // 对方既看不出哪个是码，也看不出哪些参数是一组的。
   var real = enc(ref);
   var blob = rand(2 + Math.floor(Math.random() * 5)) + real + rand(2 + Math.floor(Math.random() * 7));
+  var names = [randName(2 + Math.floor(Math.random() * 3)),
+               randName(2 + Math.floor(Math.random() * 3)),
+               randName(2 + Math.floor(Math.random() * 3))];
   var pos = Math.floor(Math.random() * 3);
   var parts = [];
-  ['a', 'b', 'c'].forEach(function (k, i) {
-    parts.push(k + '=' + (i === pos ? blob : rand(blob.length)));
+  names.forEach(function (n, i) {
+    parts.push(n + '=' + (i === pos ? blob : rand(blob.length)));
   });
+  for (var i = parts.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = parts[i]; parts[i] = parts[j]; parts[j] = t;
+  }
   return 'go.html?v=1.2&from=wx&' + parts.join('&') + '&lang=zh';
 }
 // 2026-12-14：推广链接带 ?ref=码。点开瞬间就存进本地，并把 URL 里的码抹掉——
