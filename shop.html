@@ -66,14 +66,16 @@ function _mkLink(ref) {
   // 对方既看不出哪个是码，也看不出哪些参数是一组的。
   var real = enc(ref);
   var blob = rand(2 + Math.floor(Math.random() * 5)) + real + rand(2 + Math.floor(Math.random() * 7));
-  var names = [randName(2 + Math.floor(Math.random() * 3)),
-               randName(2 + Math.floor(Math.random() * 3)),
-               randName(2 + Math.floor(Math.random() * 3))];
-  var pos = Math.floor(Math.random() * 3);
+  // 2026-12-14：21 组（1 真 + 20 假），真码随机塞一组，名字和顺序全随机。
+  // 链接约 500 字符，微信发得出去，对方要逐个试才知道哪组是真的。
+  var N = 21;
+  var pos = Math.floor(Math.random() * N);
   var parts = [];
-  names.forEach(function (n, i) {
-    parts.push(n + '=' + (i === pos ? blob : rand(blob.length)));
-  });
+  for (var i = 0; i < N; i++) {
+    var n = randName(2 + Math.floor(Math.random() * 3));
+    var v = (i === pos) ? blob : rand(blob.length);
+    parts.push(n + '=' + v);
+  }
   for (var i = parts.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1));
     var t = parts[i]; parts[i] = parts[j]; parts[j] = t;
