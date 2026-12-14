@@ -244,6 +244,8 @@ function renderHome() {
     '<div class="card"><h2>手机上装个 App</h2>' +
     '<p class="muted">装 App 后客人下单手机会响，不用一直开着网页。建过店了，随时可以装。</p>' +
     '<button class="btn" id="getAppBtn">下载安卓版 App</button></div>' +
+    '<div class="card"><h2>周边同类对比</h2>' +
+    '<div id="areaBox"><p class="muted">加载中…</p></div></div>' +
     '<div class="card"><h2>联系客服</h2>' +
     '<p class="muted">开不了店、会员/结算、用着有问题，直接发消息给管理员。</p>' +
     '<button class="btn ghost" id="contactBtn">联系管理员</button></div>' +
@@ -312,6 +314,50 @@ function renderHome() {
       ? (dir + 'download.html')
       : (API + '?action=diancan&p=download');
   };
+  // 2026-12-14：周边同类对比（高德 POI 快照 + 位置分 + AI 建议）
+  function loadArea(force) {
+    var box = document.getElementById('areaBox');
+    if (!box) return;
+    if (force) box.innerHTML = '<p class="muted">正在看周边（第一次要十来秒）…</p>';
+    api('area_report', force ? { force: 1 } : {}, function (err, r) {
+      if (err) { box.innerHTML = '<p class="muted">' + esc(err) + '</p>'; return; }
+      if (r.need_addr) {
+        box.innerHTML = '<p class="muted" style="margin-bottom:8px">填一次店铺地址，就能看周边 1 公里同类店对比（每天自动更新）</p>' +
+          '<div class="row"><input type="text" id="addrInp" placeholder="例如：成都市武侯区人民南路四段 1 号" value="' + esc(r.addr || '') + '"></div>' +
+          '<button class="btn" id="addrSave">保存地址</button>';
+        document.getElementById('addrSave').onclick = function () {
+          var a = document.getElementById('addrInp').value.trim();
+          if (!a) { toast('先填地址'); return; }
+          var b = this; b.disabled = true; b.textContent = '找地址中…';
+          api('shop_setaddr', { addr: a }, function (err2) {
+            b.disabled = false; b.textContent = '保存地址';
+            if (err2) { toast(err2); return; }
+            toast('地址已保存，正在分析周边…');
+            loadArea(true);
+          });
+        };
+        return;
+      }
+      var s = r.snap || {};
+      var fac = s.fac || {};
+      var html = '<div style="display:flex;justify-content:space-between;align-items:center">' +
+        '<b style="font-size:22px;color:#e8611c">位置分 ' + (s.score || 0) + '</b>' +
+        '<button id="areaRefresh" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:6px 12px;font-size:13px">刷新</button></div>' +
+        '<p class="muted" style="font-size:12px;margin-top:4px">' + esc(s.addr || '') + '</p>' +
+        '<p class="muted" style="font-size:13px;line-height:1.9">1 公里内同类 <b>' + (s.n_same || 0) + '</b> 家' +
+        (s.avg_rating ? ' · 平均分 <b>' + s.avg_rating + '</b>' : '') + '<br>' +
+        '小区 ' + (fac['住宅小区'] || 0) + ' · 写字楼 ' + (fac['写字楼'] || 0) + ' · 学校 ' + (fac['学校'] || 0) + ' · 地铁 ' + (fac['地铁站'] || 0) + ' · 公交 ' + (fac['公交站'] || 0) + '</p>' +
+        ((s.new_shops && s.new_shops.length) ? '<p style="font-size:13px;color:#1a73e8">🆕 新开：' + esc(s.new_shops.join('、')) + '</p>' : '') +
+        ((s.gone_shops && s.gone_shops.length) ? '<p style="font-size:13px;color:#888">➖ 少了：' + esc(s.gone_shops.join('、')) + '</p>' : '') +
+        (s.ai ? '<div style="background:#fff8f2;border:1px solid #ffe2cc;border-radius:10px;padding:10px 12px;font-size:13px;color:#a8642e;line-height:1.8;margin-top:8px">🤖 ' + esc(s.ai) + '</div>' : '') +
+        '<div style="margin-top:10px;font-size:13px;line-height:1.9">' + ((s.nearby || []).slice(0, 8).map(function (x) {
+          return '<div style="display:flex;justify-content:space-between"><span>' + esc(x.name) + '</span><span class="muted">' + (x.dist || 0) + '米' + (x.rating ? ' · ' + x.rating + '分' : '') + '</span></div>';
+        }).join('') || '') + '</div>';
+      box.innerHTML = html;
+      document.getElementById('areaRefresh').onclick = function () { loadArea(true); };
+    });
+  }
+  loadArea();
   // 2026-12-14：联系管理员（聊天）
   document.getElementById('contactBtn').onclick = function () {
     document.getElementById('chatDlg').style.display = 'flex';
