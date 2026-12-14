@@ -35,6 +35,19 @@ input:focus,textarea:focus{border-color:#e8611c}
     </div>
   </div>
 </div>
+<div id="chatDlg" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:97;align-items:flex-end;justify-content:center">
+  <div style="background:#fff;border-radius:14px 14px 0 0;width:100%;max-width:560px;max-height:82%;display:flex;flex-direction:column">
+    <div style="padding:14px 16px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center">
+      <b id="chatTitle">对话</b>
+      <span onclick="closeChat()" style="color:#999;font-size:22px;line-height:1">×</span>
+    </div>
+    <div id="chatMsgs" style="flex:1;overflow-y:auto;padding:12px 16px;font-size:14px;min-height:180px;max-height:52vh"></div>
+    <div style="padding:10px 12px;border-top:1px solid #eee;display:flex;gap:8px">
+      <input type="text" id="chatInput" placeholder="写点什么…" style="flex:1">
+      <button onclick="sendChat()" style="border:0;background:#e8611c;color:#fff;border-radius:8px;padding:0 18px;font-size:15px;white-space:nowrap">发送</button>
+    </div>
+  </div>
+</div>
 <script>
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var KEY = localStorage.getItem('dc_admin') || '';
@@ -107,9 +120,16 @@ function renderPanel() {
     '<div id="ovBox"><p class="muted">加载中…</p></div>' +
     '<button class="btn ghost" id="reloadStats" style="margin-top:8px">刷新数据</button></div>' +
 
-    '<div class="card"><h2>老板管理</h2>' +
-    '<p class="muted" style="margin-bottom:8px">关掉的店、建店很久没用的店可以删掉（删了不能恢复）</p>' +
-    '<div id="shopList"><p class="muted">加载中…</p></div></div>' +
+    '<div class="card"><h2 onclick="toggleSec(&quot;shopSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">老板管理 <span id="shopSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
+    '<div id="shopSec">' +
+    '<div class="row"><input type="text" id="shopSearch" placeholder="搜店名 / 店号" oninput="renderShopList()"></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+    '<span class="muted" style="font-size:12px" id="shopSelInfo">没选</span>' +
+    '<span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllShops()">全选 / 取消全选</span></div>' +
+    '<div id="shopList"><p class="muted">加载中…</p></div>' +
+    '<button class="btn ghost" id="batchAdd" style="margin-top:10px">给勾选的 +30 天</button>' +
+    '<button class="btn" id="batchDel" style="background:#d33">删掉勾选的</button>' +
+    '</div></div>' +
 
     '<div class="card"><h2>订阅价格</h2>' +
     '<div class="row"><div class="lbl">多少钱一个月（元）</div><input type="number" id="price" step="0.1" value="' + (CFG.price || 19.9) + '"></div>' +
@@ -144,17 +164,29 @@ function renderPanel() {
     '<div class="row"><div class="lbl">结算门槛（元）</div><input type="number" id="cMin" step="1" value="' + (CFG.settle_min || 100) + '"></div>' +
     '</div>' +
 
-    '<div class="card"><h2>推广员结算</h2>' +
-    '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」</p>' +
-    '<div id="promoList"><p class="muted">加载中…</p></div>' +
+    '<div class="card"><h2 onclick="toggleSec(&quot;promoSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">推广员结算 <span id="promoSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
+    '<div id="promoSec">' +
+    '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」；「联系」可以直接给他发消息</p>' +
+    '<div id="promoList"><p class="muted">加载中…</p></div></div>' +
     '</div>' +
+
+    '<div class="card"><h2 onclick="toggleSec(&quot;chatSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">消息 <span id="chatSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
+    '<div id="chatSec">' +
+    '<p class="muted" style="margin-bottom:8px">老板和推广员从这里发来的消息；也可以直接在下面主动发给某个店号或推广码</p>' +
+    '<div class="row" style="display:flex;gap:8px"><input type="text" id="chatTo" placeholder="发给：店号 或 P 码" style="flex:1"><button onclick="openChat(document.getElementById(&quot;chatTo&quot;).value.trim())" style="border:0;background:#e8611c;color:#fff;border-radius:8px;padding:0 16px;font-size:14px;white-space:nowrap">发消息</button></div>' +
+    '<div id="chatList"><p class="muted">还没有消息</p></div>' +
+    '<button class="btn ghost" id="reloadChat" style="margin-top:8px">刷新消息</button></div></div>' +
 
     '<div class="card">' +
     '<button class="btn" id="saveBtn">保存全部</button>' +
     '<button class="btn gray" id="logoutBtn">退出</button></div>';
   loadPromoList();
   loadStats();
+  loadChatList();
   document.getElementById('reloadStats').onclick = loadStats;
+  document.getElementById('reloadChat').onclick = loadChatList;
+  document.getElementById('batchAdd').onclick = batchAdd30;
+  document.getElementById('batchDel').onclick = batchDel;
   document.getElementById('saveBtn').onclick = save;
   document.getElementById('logoutBtn').onclick = function () {
     if (!confirm('退出后要重新输密码，确定？')) return;
@@ -171,16 +203,18 @@ function loadPromoList() {
     if (!list.length) { box.innerHTML = '<p class="muted">还没有推广员</p>'; return; }
     var html = '';
     list.forEach(function (x) {
-      html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
-        '<div><b>' + esc(x.code) + '</b>' +
-        (x.apply_at ? ' <span class="tag">已申请</span>' : '') +
-        '<div class="muted" style="font-size:12px">推广 ' + (x.count || 0) + ' 家 · 累计 ¥' + (x.earned || 0).toFixed(2) + '</div></div>' +
-        '<div style="text-align:right"><div style="color:#e8611c;font-weight:600">¥' + (x.pending || 0).toFixed(2) + '</div>' +
-        '<div style="margin-top:4px">' +
+      html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center">' +
+        '<div><b>' + esc(x.name || '（没设称呼）') + '</b> <span class="tag">' + esc(x.code) + '</span>' +
+        (x.apply_at ? ' <span class="tag" style="background:#e8f0fe;color:#1a73e8">已申请</span>' : '') + '</div>' +
+        '<div style="color:#e8611c;font-weight:600;white-space:nowrap">¥' + (x.pending || 0).toFixed(2) + '</div></div>' +
+        '<div class="muted" style="font-size:12px">推广 ' + (x.count || 0) + ' 家 · 累计 ¥' + (x.earned || 0).toFixed(2) + '</div>' +
+        '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' +
         (x.pending > 0 ? '<button onclick="settlePromo(\'' + x.code + '\')" style="border:0;background:#e8611c;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px">已结算</button>' : '') +
-        '<button onclick="zeroPromo(\'' + x.code + '\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:4px 10px;font-size:12px;margin-left:4px">清零</button>' +
-        '<button onclick="delPromo(\'' + x.code + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:4px 10px;font-size:12px;margin-left:4px">删除</button>' +
-        '</div></div></div>';
+        '<button onclick="openChat(\'' + x.code + '\')" style="border:0;background:#e8f0fe;color:#1a73e8;border-radius:6px;padding:4px 10px;font-size:12px">联系</button>' +
+        '<button onclick="zeroPromo(\'' + x.code + '\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:4px 10px;font-size:12px">清零</button>' +
+        '<button onclick="delPromo(\'' + x.code + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:4px 10px;font-size:12px">删除</button>' +
+        '</div></div>';
     });
     box.innerHTML = html;
   });
@@ -201,25 +235,158 @@ function loadStats() {
       cell(o.shops, '老板总数') + cell(o.active, '有效（未过期）') + cell(o.expired, '已过期') +
       cell(o.promos, '推广员') + cell(o.with_menu, '有菜单的店') + cell(o.orders, '订单总数') +
       '</div>';
+    SHOP_DATA = r.list || [];
+    renderShopList();
+  });
+}
+// 2026-12-14：收起/展开（老板管理、推广员结算、消息三块都用）
+function toggleSec(id) {
+  var el = document.getElementById(id);
+  var tag = document.getElementById(id + 'Tag');
+  if (!el) return;
+  var open = el.style.display !== 'none';
+  el.style.display = open ? 'none' : 'block';
+  if (tag) tag.textContent = open ? '展开' : '收起';
+}
+var SHOP_DATA = [];
+var SHOP_SEL = {};
+function renderShopList() {
+  var box = document.getElementById('shopList');
+  if (!box) return;
+  var q = (document.getElementById('shopSearch') || {}).value || '';
+  q = q.trim().toLowerCase();
+  var list = SHOP_DATA.filter(function (x) {
+    if (!q) return true;
+    return (x.name || '').toLowerCase().indexOf(q) >= 0 || x.shop.indexOf(q) >= 0;
+  });
+  if (!list.length) {
+    box.innerHTML = '<p class="muted">' + (SHOP_DATA.length ? '没搜到' : '还没有老板') + '</p>';
+    updShopSel();
+    return;
+  }
+  var html = '';
+  list.forEach(function (x) {
+    var d = new Date((x.created || 0) * 1000);
+    var cd = (d.getMonth() + 1) + '-' + d.getDate();
+    var st = x.days > 0 ? ('剩 ' + x.days + ' 天') : '已过期';
+    var ck = SHOP_SEL[x.shop] ? ' checked' : '';
+    html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center">' +
+      '<label style="display:flex;align-items:center;gap:8px;flex:1"><input type="checkbox" onchange="selShop(\'' + x.shop + '\',this.checked)"' + ck + ' style="width:18px;height:18px"><b>' + esc(x.name || '（没名字）') + '</b></label>' +
+      '<span style="font-size:13px;color:' + (x.days > 0 ? '#888' : '#d33') + '">' + st + '</span></div>' +
+      '<div class="muted" style="font-size:12px;margin-left:26px">' + x.shop + ' · ' + cd + ' 建店 · ' +
+      (x.has_menu ? '有菜单' : '没传过菜单') + ' · ' + (x.orders || 0) + ' 单' +
+      (x.promo ? ' · 推广 ' + esc(x.promo) : '') +
+      (x.invited_by ? ' · 邀请 ' + esc(x.invited_by) : '') + '</div>' +
+      '<div style="margin-top:6px;margin-left:26px;display:flex;gap:6px;flex-wrap:wrap">' +
+      '<button onclick="editShop(\'' + x.shop + '\',\'add30\')" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:5px 10px;font-size:12px">+30 天</button>' +
+      '<button onclick="editShop(\'' + x.shop + '\',\'name\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:5px 10px;font-size:12px">改名</button>' +
+      '<button onclick="delShop(\'' + x.shop + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:5px 10px;font-size:12px">删除</button>' +
+      '<button onclick="openChat(\'' + x.shop + '\')" style="border:0;background:#e8f0fe;color:#1a73e8;border-radius:6px;padding:5px 10px;font-size:12px">联系</button>' +
+      '</div></div>';
+  });
+  box.innerHTML = html;
+  updShopSel();
+}
+function selShop(shop, on) { if (on) SHOP_SEL[shop] = 1; else delete SHOP_SEL[shop]; updShopSel(); }
+function selAllShops() {
+  var q = (document.getElementById('shopSearch') || {}).value || '';
+  q = q.trim().toLowerCase();
+  var list = SHOP_DATA.filter(function (x) {
+    if (!q) return true;
+    return (x.name || '').toLowerCase().indexOf(q) >= 0 || x.shop.indexOf(q) >= 0;
+  });
+  var allOn = list.length && list.every(function (x) { return SHOP_SEL[x.shop]; });
+  list.forEach(function (x) { if (allOn) delete SHOP_SEL[x.shop]; else SHOP_SEL[x.shop] = 1; });
+  renderShopList();
+}
+function updShopSel() {
+  var el = document.getElementById('shopSelInfo');
+  if (el) el.textContent = Object.keys(SHOP_SEL).length ? ('已选 ' + Object.keys(SHOP_SEL).length + ' 个') : '没选';
+}
+function batchAdd30() {
+  var ids = Object.keys(SHOP_SEL);
+  if (!ids.length) { toast('先在老板列表里勾选'); return; }
+  askConfirm('给勾选的 ' + ids.length + ' 家各加 30 天？', function () {
+    var i = 0;
+    (function next() {
+      if (i >= ids.length) { toast('已加完 ' + ids.length + ' 家'); SHOP_SEL = {}; loadStats(); return; }
+      post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: ids[i++], add_days: 30 }, function () { next(); });
+    })();
+  });
+}
+function batchDel() {
+  var ids = Object.keys(SHOP_SEL);
+  if (!ids.length) { toast('先在老板列表里勾选'); return; }
+  askConfirm('真的删掉勾选的 ' + ids.length + ' 家店？\n数据全删，老板也登不回来了！', function () {
+    var i = 0, ok = 0;
+    (function next() {
+      if (i >= ids.length) { toast('已删 ' + ok + ' 家'); SHOP_SEL = {}; loadStats(); return; }
+      post({ action: 'diancan', do: 'shop_del', admin: KEY, shop: ids[i++] }, function (err) { if (!err) ok++; next(); });
+    })();
+  });
+}
+// ===== 消息（老板/推广员 ↔ 管理员）=====
+var CHAT_ID = '';
+var CHAT_TMR = null;
+function openChat(id) {
+  id = String(id || '').trim();
+  if (!id) { toast('先填店号或推广码'); return; }
+  CHAT_ID = id;
+  document.getElementById('chatTitle').textContent = '对话：' + id;
+  document.getElementById('chatDlg').style.display = 'flex';
+  pullChat();
+  if (CHAT_TMR) clearInterval(CHAT_TMR);
+  CHAT_TMR = setInterval(pullChat, 5000);
+}
+function closeChat() {
+  document.getElementById('chatDlg').style.display = 'none';
+  if (CHAT_TMR) { clearInterval(CHAT_TMR); CHAT_TMR = null; }
+  CHAT_ID = '';
+  loadChatList();
+}
+function pullChat() {
+  if (!CHAT_ID) return;
+  post({ action: 'diancan', do: 'admin_chat_get', admin: KEY, id: CHAT_ID }, function (err, r) {
+    if (err) return;
+    var box = document.getElementById('chatMsgs');
+    var html = '';
+    (r.msgs || []).forEach(function (m) {
+      var me = m.from === 'admin';
+      html += '<div style="margin:6px 0;text-align:' + (me ? 'right' : 'left') + '">' +
+        '<span style="display:inline-block;max-width:75%;text-align:left;background:' + (me ? '#e8611c' : '#f2f2f2') + ';color:' + (me ? '#fff' : '#222') + ';border-radius:10px;padding:8px 12px;line-height:1.6;word-break:break-all">' + esc(m.text) + '</span></div>';
+    });
+    box.innerHTML = html || '<p class="muted">还没有消息，发一条试试</p>';
+    box.scrollTop = box.scrollHeight;
+  });
+}
+function sendChat() {
+  var inp = document.getElementById('chatInput');
+  var t = inp.value.trim();
+  if (!t || !CHAT_ID) return;
+  inp.value = '';
+  post({ action: 'diancan', do: 'admin_chat_say', admin: KEY, id: CHAT_ID, text: t }, function (err) {
+    if (err) { toast(err); return; }
+    pullChat();
+  });
+}
+function loadChatList() {
+  var box = document.getElementById('chatList');
+  if (!box) return;
+  post({ action: 'diancan', do: 'admin_chat_list', admin: KEY }, function (err, r) {
+    if (err) { box.innerHTML = '<p class="muted">' + esc(err) + '</p>'; return; }
     var list = r.list || [];
-    if (!list.length) { box.innerHTML = '<p class="muted">还没有老板</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="muted">还没有消息</p>'; return; }
     var html = '';
     list.forEach(function (x) {
-      var d = new Date((x.created || 0) * 1000);
-      var cd = (d.getMonth() + 1) + '-' + d.getDate();
-      var st = x.days > 0 ? ('剩 ' + x.days + ' 天') : '已过期';
-      html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
-        '<div style="display:flex;justify-content:space-between"><b>' + esc(x.name || '（没名字）') + '</b>' +
-        '<span style="font-size:13px;color:' + (x.days > 0 ? '#888' : '#d33') + '">' + st + '</span></div>' +
-        '<div class="muted" style="font-size:12px">' + x.shop + ' · ' + cd + ' 建店 · ' +
-        (x.has_menu ? '有菜单' : '没传过菜单') + ' · ' + (x.orders || 0) + ' 单' +
-        (x.promo ? ' · 推广 ' + esc(x.promo) : '') +
-        (x.invited_by ? ' · 邀请 ' + esc(x.invited_by) : '') + '</div>' +
-        '<div style="margin-top:6px;display:flex;gap:6px">' +
-        '<button onclick="editShop(\'' + x.shop + '\',\'add30\')" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:5px 10px;font-size:12px">+30 天</button>' +
-        '<button onclick="editShop(\'' + x.shop + '\',\'name\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:5px 10px;font-size:12px">改名</button>' +
-        '<button onclick="delShop(\'' + x.shop + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:5px 10px;font-size:12px">删除</button>' +
-        '</div></div>';
+      var d = new Date((x.last_ts || 0) * 1000);
+      var ts = (d.getMonth() + 1) + '-' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+      var typ = x.type === 'shop' ? '老板' : '推广员';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px" onclick="openChat(\'' + x.id + '\')">' +
+        '<div style="flex:1;min-width:0"><b>' + esc(x.name || '(没名字)') + '</b> <span class="tag">' + typ + '</span>' +
+        (x.unread ? ' <span style="background:#d33;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px">新 ' + x.unread + '</span>' : '') +
+        '<div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + x.id + ' · ' + ts + ' · ' + esc(x.last) + '</div></div>' +
+        '<span style="color:#e8611c;font-size:13px;white-space:nowrap">回复 ›</span></div>';
     });
     box.innerHTML = html;
   });
