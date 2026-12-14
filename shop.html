@@ -41,8 +41,17 @@ input:focus{border-color:#e8611c}
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var S = {};
 var M = null;
-// 2026-12-14：推广链接带 ?ref=码，建店时自动填进邀请码框（老板不用手填）
+// 2026-12-14：推广链接带 ?ref=码。点开瞬间就存进本地，并把 URL 里的码抹掉——
+// 对方复制地址栏、手动删参数都没用（码已经在 localStorage 里了）。
 var REF = (new URLSearchParams(location.search)).get('ref') || '';
+if (REF) {
+  try {
+    localStorage.setItem('dc_ref', REF);
+    history.replaceState(null, '', location.pathname);
+  } catch (e) {}
+}
+var REF_LS = '';
+try { REF_LS = localStorage.getItem('dc_ref') || ''; } catch (e) {}
 var busy = false;
 
 try { S = JSON.parse(localStorage.getItem('dc') || '{}'); } catch (e) { S = {}; }
@@ -83,7 +92,7 @@ function renderCreate() {
     '<div class="card"><h1>扫码点餐 · 老板端</h1>' +
     '<p class="muted" style="margin-bottom:14px">先建个店，会给你一个专属二维码，客人扫码就能点菜。</p>' +
     '<div class="row"><div class="lbl">店名</div><input type="text" id="shopname" placeholder="例如 重庆川菜馆" maxlength="20"></div>' +
-    (REF ? '<div class="row"><div class="lbl" style="color:#e8611c">✓ 朋友邀请你来的，建店多送 30 天</div></div>' : '') +
+    ((REF || REF_LS) ? '<div class="row"><div class="lbl" style="color:#e8611c">✓ 朋友邀请你来的，建店多送 30 天</div></div>' : '') +
     '<button class="btn" id="createBtn">建店</button>' +
     '<button class="btn gray" id="loginBtn" style="margin-top:10px">换手机了？用店号和密码登录</button>' +
     '<a href="promo.html" style="display:block;text-align:center;margin-top:14px;color:#e8611c;font-size:14px;text-decoration:none">💰 不想开店？点这里推广赚钱</a></div>';
@@ -92,7 +101,7 @@ function renderCreate() {
     if (!name) { toast('先写个店名'); return; }
     if (busy) return; busy = true;
     var b = this; b.disabled = true; b.textContent = '建店中…';
-    api('create', { name: name, friend: REF }, function (err, r) {
+    api('create', { name: name, friend: REF || REF_LS }, function (err, r) {
       busy = false; b.disabled = false; b.textContent = '建店';
       if (err) { toast(err); return; }
       S = { shop: r.shop, token: r.token, name: r.name }; saveS();
