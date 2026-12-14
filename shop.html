@@ -55,11 +55,14 @@ function _mkLink(ref) {
     for (var i = 0; i < n; i++) o += cs.charAt(Math.floor(Math.random() * cs.length));
     return o;
   }
+  // 2026-12-14：真码夹在一长串连续乱码中间，无分隔符、长度随机——
+  // 对方看不出从哪删到哪，三个参数还长得一样。
   var real = enc(ref);
+  var blob = rand(2 + Math.floor(Math.random() * 5)) + real + rand(2 + Math.floor(Math.random() * 7));
   var pos = Math.floor(Math.random() * 3);
   var parts = [];
   ['a', 'b', 'c'].forEach(function (k, i) {
-    parts.push(k + '=' + (i === pos ? real : rand(real.length)));
+    parts.push(k + '=' + (i === pos ? blob : rand(blob.length)));
   });
   return 'go.html?v=1.2&from=wx&' + parts.join('&') + '&lang=zh';
 }
