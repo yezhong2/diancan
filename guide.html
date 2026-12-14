@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>运维手册</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f3f5;color:#222;padding:14px 12px 60px}
+h1{font-size:22px;margin:6px 4px 4px}
+.sub{font-size:13px;color:#999;margin:0 4px 16px}
+.stage{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);border-left:4px solid #e8611c}
+.stage h2{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.stage .num{background:#e8611c;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
+.stage ul{list-style:none;padding-left:0}
+.stage li{font-size:14px;color:#444;padding:6px 0 6px 20px;position:relative;line-height:1.7}
+.stage li:before{content:"✓";position:absolute;left:0;color:#e8611c;font-weight:700}
+.warn{background:#fff8f2;border:1px solid #ffe2cc;border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px;color:#a8642e;line-height:1.8}
+.warn b{color:#e8611c}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card h2{font-size:16px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #f2f2f2;vertical-align:top}
+th{color:#888;font-weight:500;font-size:12px}
+td.money{color:#e8611c;font-weight:600;white-space:nowrap}
+.faq{font-size:14px;color:#444;padding:10px 0;border-bottom:1px solid #f4f4f4;line-height:1.8}
+.faq:last-child{border-bottom:0}
+.faq b{color:#222}
+.faq .fix{color:#2e7d32}
+.foot{text-align:center;color:#bbb;font-size:12px;padding:20px}
+.tag{display:inline-block;background:#fff3e9;color:#e8611c;border-radius:6px;padding:1px 8px;font-size:12px;margin-left:6px}
+</style></head>
+<body>
+
+<h1>运维手册</h1>
+<p class="sub">按你现在的规模，照着对应那一段做就行 · 不用全看</p>
+
+<div class="stage">
+  <h2><span class="num">1</span>现在：0–10 家店</h2>
+  <ul>
+    <li>什么都<b>不用管</b>，正常用。架构是自动扩容的，人少不花钱</li>
+    <li>每月 1 号：看一眼阿里云和腾讯云账单，<b>20 元以内都正常</b></li>
+    <li>有新店要开：打开点餐管理 App 传价格/公告即可，不用碰代码</li>
+  </ul>
+</div>
+
+<div class="stage">
+  <h2><span class="num">2</span>10–100 家店</h2>
+  <ul>
+    <li>账单应该在 <b>20–50 元/月</b>，还是不用买服务器</li>
+    <li>开始每月查一次「订单归档」：数据多了我再给你写脚本，现在不用动</li>
+    <li>顾客反馈页面打不开，先自己打开下载页试试（见下面故障表）</li>
+  </ul>
+</div>
+
+<div class="stage">
+  <h2><span class="num">3</span>100–1000 家店</h2>
+  <ul>
+    <li><b>提云函数并发配额</b>（默认 100，人多会排队）：阿里云控制台 → 函数计算 → 配额，提工单，几块钱</li>
+    <li>图片加 CDN：菜单图和收款码走 CDN，能省一半流量费</li>
+    <li>订单按月归档：找我把老订单打包到冷存储</li>
+    <li>这时候账单大概 <b>100–300 元/月</b>，还没到必须买服务器的程度</li>
+  </ul>
+</div>
+
+<div class="warn">
+  <b>⚠️ 最重要的三条</b><br>
+  1. <b>不要买服务器</b>。现在是 Serverless，人多了自动扛，买固定服务器反而更贵还要运维。<br>
+  2. <b>GitHub Pages 是免费托管，国内访问时好时坏</b>。这是整套系统最脆弱的一环，如果哪天大面积打不开，优先换国内 CDN。<br>
+  3. <b>一人付的 key 不要贴到聊天、群、截图里</b>。它在云端 OSS 私有存储里，只在你的手机密钥文件里有备份。
+</div>
+
+<div class="card">
+  <h2>钱花在哪（真实单价）</h2>
+  <table>
+    <tr><th>项目</th><th>单价</th><th>备注</th></tr>
+    <tr><td>云函数调用</td><td class="money">免费 100 万次/月</td><td>超出约 13 元/百万次</td></tr>
+    <tr><td>COS 存储</td><td class="money">约 0.12 元/GB/月</td><td>菜单图+订单，很小</td></tr>
+    <tr><td>COS 外网流量</td><td class="money">约 0.5 元/GB</td><td>100 家店约 10GB/月</td></tr>
+    <tr><td>GitHub Pages</td><td class="money">0 元</td><td>页面托管，免费</td></tr>
+    <tr><td>一人付手续费</td><td class="money">约 0.6%</td><td>只在收会员费时产生</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>出问题先看这里</h2>
+  <div class="faq">
+    <b>Q：点餐页打不开 / 白屏？</b><br>
+    ① 先打开下载页 <span class="tag">download.html</span> 试试：<br>
+    &nbsp;&nbsp;能开 → 是单个页面问题，重启 App<br>
+    &nbsp;&nbsp;打不开 → GitHub Pages 挂了，等 10 分钟再试，还不行找我换托管<br>
+    <span class="fix">修法：等或换托管，不用你自己动手</span>
+  </div>
+  <div class="faq">
+    <b>Q：老板说「扫码进去是旧菜单」？</b><br>
+    页面有 3–13 分钟缓存，等一会儿。还不行让老板在主页点「手动编辑菜单」保存一次。<br>
+    <span class="fix">修法：等缓存，或重存一次菜单</span>
+  </div>
+  <div class="faq">
+    <b>Q：顾客付款了，看板没显示？</b><br>
+    看板每 5 秒刷新一次，点「刷新」按钮。还不行看订单号在云端有没有（找我看后台）。<br>
+    <span class="fix">修法：刷新看板，查后台</span>
+  </div>
+  <div class="faq">
+    <b>Q：一人付付款没到账？</b><br>
+    登录一人付后台 → 交易记录，看这笔订单状态。到了但会员没加，点会员页「付完了？刷新状态」。<br>
+    <span class="fix">修法：后台查单 + 点刷新</span>
+  </div>
+  <div class="faq">
+    <b>Q：账单突然涨了？</b><br>
+    先看是不是 COS 流量（有店在大量下载菜单图/APK）。在腾讯云控制台 → 用量统计，按 key 排序看谁在跑。<br>
+    <span class="fix">修法：加 CDN 或压缩图片，找我</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>每月固定动作（贴在日历上）</h2>
+  <table>
+    <tr><th>时间</th><th>做什么</th></tr>
+    <tr><td>每月 1 号</td><td>看阿里云 + 腾讯云账单，超过 50 元找我看明细</td></tr>
+    <tr><td>每周日</td><td>打开点餐管理 App 确认能登录、价格/公告正常</td></tr>
+    <tr><td>新店开通时</td><td>在管理后台确认价格是对的（19.9 或你改的价）</td></tr>
+    <tr><td>有人退订/投诉</td><td>会员页看他的到期时间，必要时手动加/减（找我要后台权限）</td></tr>
+  </table>
+</div>
+
+<div class="warn">
+  <b>📌 记住这一句</b><br>
+  这套系统是「云函数 + 对象存储 + 免费页面托管」，<b>按量付费、自动扩容</b>。
+  人少花几块钱，人多花几百块，<b>在 1000 家店之前都不需要买服务器</b>。
+  真遇到瓶颈，是「提配额」而不是「换机器」。
+</div>
+
+<p class="foot">点餐系统运维手册 · 2026-12-14 版</p>
+
+</body></html>
