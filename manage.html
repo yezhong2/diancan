@@ -174,7 +174,9 @@ function renderPanel() {
     '<div id="chatSec">' +
     '<p class="muted" style="margin-bottom:8px">老板和推广员从这里发来的消息；也可以直接在下面主动发给某个店号或推广码</p>' +
     '<div class="row" style="display:flex;gap:8px"><input type="text" id="chatTo" placeholder="发给：店号 或 P 码" style="flex:1"><button onclick="openChat(document.getElementById(&quot;chatTo&quot;).value.trim())" style="border:0;background:#e8611c;color:#fff;border-radius:8px;padding:0 16px;font-size:14px;white-space:nowrap">发消息</button></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="muted" style="font-size:12px" id="chatSelInfo">没选</span><span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllChats()">全选 / 取消全选</span></div>' +
     '<div id="chatList"><p class="muted">还没有消息</p></div>' +
+    '<button class="btn ghost" id="batchChatDel" style="background:#fdecea;color:#d33;border:0;margin-top:8px">删掉选中的消息</button>' +
     '<button class="btn ghost" id="reloadChat" style="margin-top:8px">刷新消息</button></div></div>' +
 
     '<div class="card">' +
@@ -184,6 +186,7 @@ function renderPanel() {
   loadStats();
   loadChatList();
   document.getElementById('reloadStats').onclick = loadStats;
+  document.getElementById('batchChatDel').onclick = batchChatDel;
   document.getElementById('reloadChat').onclick = loadChatList;
   document.getElementById('batchAdd').onclick = batchAdd30;
   document.getElementById('batchDel').onclick = batchDel;
@@ -370,25 +373,59 @@ function sendChat() {
     pullChat();
   });
 }
+var CHAT_DATA = [];
+var CHAT_SEL = {};
 function loadChatList() {
   var box = document.getElementById('chatList');
   if (!box) return;
   post({ action: 'diancan', do: 'admin_chat_list', admin: KEY }, function (err, r) {
     if (err) { box.innerHTML = '<p class="muted">' + esc(err) + '</p>'; return; }
-    var list = r.list || [];
-    if (!list.length) { box.innerHTML = '<p class="muted">还没有消息</p>'; return; }
-    var html = '';
-    list.forEach(function (x) {
-      var d = new Date((x.last_ts || 0) * 1000);
-      var ts = (d.getMonth() + 1) + '-' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
-      var typ = x.type === 'shop' ? '老板' : '推广员';
-      html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px" onclick="openChat(\'' + x.id + '\')">' +
-        '<div style="flex:1;min-width:0"><b>' + esc(x.name || '(没名字)') + '</b> <span class="tag">' + typ + '</span>' +
-        (x.unread ? ' <span style="background:#d33;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px">新 ' + x.unread + '</span>' : '') +
-        '<div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + x.id + ' · ' + ts + ' · ' + esc(x.last) + '</div></div>' +
-        '<span style="color:#e8611c;font-size:13px;white-space:nowrap">回复 ›</span></div>';
+    CHAT_DATA = r.list || [];
+    renderChatList();
+  });
+}
+function renderChatList() {
+  var box = document.getElementById('chatList');
+  if (!box) return;
+  if (!CHAT_DATA.length) { box.innerHTML = '<p class="muted">还没有消息</p>'; updChatSel(); return; }
+  var html = '';
+  CHAT_DATA.forEach(function (x) {
+    var d = new Date((x.last_ts || 0) * 1000);
+    var ts = (d.getMonth() + 1) + '-' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+    var typ = x.type === 'shop' ? '老板' : '推广员';
+    var ck = CHAT_SEL[x.id] ? ' checked' : '';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
+      '<label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">' +
+      '<input type="checkbox" onchange="selChat(\'' + x.id + '\',this.checked)"' + ck + ' style="width:18px;height:18px;flex:none">' +
+      '<span style="flex:1;min-width:0" onclick="openChat(\'' + x.id + '\')">' +
+      '<b>' + esc(x.name || '(没名字)') + '</b> <span class="tag">' + typ + '</span>' +
+      (x.unread ? ' <span style="background:#d33;color:#fff;border-radius:9px;padding:1px 7px;font-size:11px">新 ' + x.unread + '</span>' : '') +
+      '<div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + x.id + ' · ' + ts + ' · ' + esc(x.last) + '</div></span></label>' +
+      '<span style="color:#e8611c;font-size:13px;white-space:nowrap" onclick="openChat(\'' + x.id + '\')">回复 ›</span></div>';
+  });
+  box.innerHTML = html;
+  updChatSel();
+}
+function selChat(id, on) { if (on) CHAT_SEL[id] = 1; else delete CHAT_SEL[id]; updChatSel(); }
+function selAllChats() {
+  var allOn = CHAT_DATA.length && CHAT_DATA.every(function (x) { return CHAT_SEL[x.id]; });
+  CHAT_DATA.forEach(function (x) { if (allOn) delete CHAT_SEL[x.id]; else CHAT_SEL[x.id] = 1; });
+  renderChatList();
+}
+function updChatSel() {
+  var el = document.getElementById('chatSelInfo');
+  if (el) el.textContent = Object.keys(CHAT_SEL).length ? ('已选 ' + Object.keys(CHAT_SEL).length + ' 个') : '没选';
+}
+function batchChatDel() {
+  var ids = Object.keys(CHAT_SEL);
+  if (!ids.length) { toast('先在消息列表里勾选'); return; }
+  askConfirm('删掉勾选的 ' + ids.length + ' 个会话？\n聊天记录删了不能恢复。', function () {
+    post({ action: 'diancan', do: 'admin_chat_del', admin: KEY, ids: ids }, function (err, r) {
+      if (err) { toast(err); return; }
+      toast('已删 ' + (r.deleted || 0) + ' 个会话');
+      CHAT_SEL = {};
+      loadChatList();
     });
-    box.innerHTML = html;
   });
 }
 function editShop(shop, kind) {
