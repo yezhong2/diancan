@@ -167,7 +167,8 @@ document.getElementById('genBtn').onclick = function () {
 
 document.getElementById('copyBtn').onclick = function () {
   // 2026-12-14：复制的是带 ref 的链接，朋友点开建店时码自动带上
-  var link = 'https://yezhong2.github.io/diancan/shop.html?ref=' + encodeURIComponent(CODE);
+  // 2026-12-14：走 go.html 跳转页，对方看不到码，也就没法删
+  var link = 'https://yezhong2.github.io/diancan/go.html?c=' + encodeURIComponent(CODE);
   var i = document.createElement('textarea');
   i.value = link; document.body.appendChild(i); i.select();
   try { document.execCommand('copy'); toast('推广链接已复制，发给朋友就行'); } catch (e) { toast('长按这条链接复制：' + link); }
