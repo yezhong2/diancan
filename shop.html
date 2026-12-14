@@ -355,13 +355,23 @@ function renderHome() {
           ac.style.display = 'none';
         }
       }
-      // 我的评分（和附近比排名）
+      // 我家的评分：优先用高德自动匹配到的（不用手填）；找不到才给输入框兜底
       var myR = s.my_rating || 0;
+      var mp = s.my_poi || null;
       var ratedN = (s.nearby || []).filter(function (x) { return x.rating > 0; }).length;
-      var ratingLine = myR > 0
-        ? ('<p style="font-size:13px;margin-top:6px">你家评分 <b>' + myR + '</b>' +
-           ((s.my_rank || 0) ? (' · 附近排第 <b>' + s.my_rank + '</b> 名（' + ratedN + ' 家有评分）') : '') + '</p>')
-        : '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="myRatingInp" placeholder="填你家评分，比如 4.5" style="flex:1"><button id="myRatingSave" style="border:0;background:#fff3e9;color:#e8611c;border-radius:8px;padding:0 12px;font-size:13px;white-space:nowrap">保存</button></div>';
+      var ratingLine = '';
+      if (mp && mp.rating) {
+        ratingLine = '<p style="font-size:13px;margin-top:6px">你家：<b>' + esc(mp.name) + '</b>' +
+          (mp.cat ? '（' + esc(mp.cat) + '）' : '') +
+          ' · 高德评分 <b>' + mp.rating + '</b>' +
+          (mp.cost ? ' · 人均 ' + mp.cost + ' 元' : '') +
+          ((s.my_rank || 0) ? (' · 附近排第 <b>' + s.my_rank + '</b> 名（' + ratedN + ' 家有评分）') : '') + '</p>';
+      } else if (myR > 0) {
+        ratingLine = '<p style="font-size:13px;margin-top:6px">你家评分 <b>' + myR + '</b>' +
+          ((s.my_rank || 0) ? (' · 附近排第 <b>' + s.my_rank + '</b> 名（' + ratedN + ' 家有评分）') : '') + '</p>';
+      } else {
+        ratingLine = '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="myRatingInp" placeholder="高德上没找到你家店，可以自己填个评分" style="flex:1"><button id="myRatingSave" style="border:0;background:#fff3e9;color:#e8611c;border-radius:8px;padding:0 12px;font-size:13px;white-space:nowrap">保存</button></div>';
+      }
       var rd = s.rating_dist || {};
       var html = '<div style="display:flex;justify-content:space-between;align-items:center">' +
         '<b style="font-size:22px;color:#e8611c">位置分 ' + (s.score || 0) + '</b>' +
@@ -373,6 +383,7 @@ function renderHome() {
         '小区 ' + (fac['住宅小区'] || 0) + ' · 写字楼 ' + (fac['写字楼'] || 0) + ' · 学校 ' + (fac['学校'] || 0) + ' · 地铁 ' + (fac['地铁站'] || 0) + ' · 公交 ' + (fac['公交站'] || 0) + '</p>' +
         ratingLine +
         (rd['4.5+'] != null ? '<p class="muted" style="font-size:12px;margin-top:4px">评分分布：4.5+ ' + (rd['4.5+'] || 0) + ' · 4.0-4.5 ' + (rd['4.0-4.5'] || 0) + ' · 3.5-4.0 ' + (rd['3.5-4.0'] || 0) + ' · 3.5 以下 ' + (rd['<3.5'] || 0) + '</p>' : '') +
+        ((s.cats && s.cats.length) ? '<p class="muted" style="font-size:12px;margin-top:4px;line-height:1.8">附近品类：' + s.cats.slice(0, 6).map(function (c) { return esc(c.cat) + ' ' + c.n + '家(均' + c.avg + ')'; }).join(' · ') + '</p>' : '') +
         ((s.new_shops && s.new_shops.length) ? '<p style="font-size:13px;color:#1a73e8">🆕 新开：' + esc(s.new_shops.join('、')) + '</p>' : '') +
         ((s.gone_shops && s.gone_shops.length) ? '<p style="font-size:13px;color:#888">➖ 少了：' + esc(s.gone_shops.join('、')) + '</p>' : '') +
         (s.ai ? '<div style="background:#fff8f2;border:1px solid #ffe2cc;border-radius:10px;padding:10px 12px;font-size:13px;color:#a8642e;line-height:1.8;margin-top:8px">🤖 ' + esc(s.ai) + '</div>' : '') +
