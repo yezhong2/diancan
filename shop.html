@@ -319,6 +319,20 @@ function renderHome() {
     if (CHAT_TMR) clearInterval(CHAT_TMR);
     CHAT_TMR = setInterval(pullChat, 5000);
   };
+  // 2026-12-14：有未读就提示（peek=1 不标已读）
+  function pollUnread() {
+    api('chat_pull', { peek: 1 }, function (err, r) {
+      if (err || !r) return;
+      var n = r.unread || 0;
+      var btn = document.getElementById('contactBtn');
+      if (!btn) return;
+      btn.textContent = n > 0 ? ('📨 联系管理员（有 ' + n + ' 条新消息）') : '联系管理员';
+      btn.style.color = n > 0 ? '#d33' : '';
+    });
+  }
+  if (window.__UNREAD_TMR) clearInterval(window.__UNREAD_TMR);
+  pollUnread();
+  window.__UNREAD_TMR = setInterval(pollUnread, 20000);
   function closeChat() {
     document.getElementById('chatDlg').style.display = 'none';
     if (CHAT_TMR) { clearInterval(CHAT_TMR); CHAT_TMR = null; }
