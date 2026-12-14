@@ -84,7 +84,8 @@ function renderPanel() {
   var d = CFG.ad || {};
   document.getElementById('app').innerHTML =
     '<div class="card"><h1>点餐管理后台 <span class="tag">已登录</span></h1>' +
-    '<p class="muted">改完点最下面「保存全部」</p></div>' +
+    '<p class="muted">改完点最下面「保存全部」</p>' +
+    '<a href="guide.html" style="display:inline-block;margin-top:12px;background:#fff3e9;color:#e8611c;border-radius:8px;padding:9px 16px;font-size:14px;text-decoration:none">📖 运维手册（什么时候做什么）</a></div>' +
 
     '<div class="card"><h2>订阅价格</h2>' +
     '<div class="row"><div class="lbl">多少钱一个月（元）</div><input type="number" id="price" step="0.1" value="' + (CFG.price || 19.9) + '"></div>' +
