@@ -229,7 +229,8 @@ function renderHome() {
   document.getElementById('inviteBtn').onclick = function () {
     // 2026-12-14：老板邀请老板，链接带自己的店号，对方建店双方各得 30 天
     var base = location.href.replace(/[^/]*(\?.*)?$/, '');
-    var link = base + 'shop.html?ref=' + encodeURIComponent(S.shop);
+    // 2026-12-14：走 go.html 跳转页
+    var link = base + 'go.html?c=' + encodeURIComponent(S.shop);
     var i = document.createElement('textarea');
     i.value = link; document.body.appendChild(i); i.select();
     try { document.execCommand('copy'); toast('邀请链接已复制，发给朋友开店'); } catch (e) { toast('长按复制：' + link); }
