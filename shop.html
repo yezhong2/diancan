@@ -80,9 +80,10 @@ function renderCreate() {
     '<div class="card"><h1>扫码点餐 · 老板端</h1>' +
     '<p class="muted" style="margin-bottom:14px">先建个店，会给你一个专属二维码，客人扫码就能点菜。</p>' +
     '<div class="row"><div class="lbl">店名</div><input type="text" id="shopname" placeholder="例如 重庆川菜馆" maxlength="20"></div>' +
-    '<div class="row"><div class="lbl">邀请码（选填，填朋友店号多送 30 天）</div><input type="text" id="friendCode" placeholder="朋友的店号，例如 werikorw" maxlength="12"></div>' +
+    '<div class="row"><div class="lbl">邀请码（选填）：朋友店号 → 多送 30 天；推广码（P 开头）→ 给推广员算佣金</div><input type="text" id="friendCode" placeholder="店号或推广码，例如 werikorw / P718HRM" maxlength="12"></div>' +
     '<button class="btn" id="createBtn">建店</button>' +
-    '<button class="btn gray" id="loginBtn" style="margin-top:10px">换手机了？用店号和密码登录</button></div>';
+    '<button class="btn gray" id="loginBtn" style="margin-top:10px">换手机了？用店号和密码登录</button>' +
+    '<a href="promo.html" style="display:block;text-align:center;margin-top:14px;color:#e8611c;font-size:14px;text-decoration:none">💰 不想开店？点这里推广赚钱</a></div>';
   document.getElementById('createBtn').onclick = function () {
     var name = document.getElementById('shopname').value.trim();
     if (!name) { toast('先写个店名'); return; }
