@@ -22,11 +22,11 @@ function dec(s) {
 // 这里对 a/b/c 三串逐个「遍历所有切分点」，解出格式合法的那个。
 function tryDecode(str) {
   if (!str) return '';
-  for (var i = 0; i < str.length; i++) {
-    for (var j = i + 4; j <= str.length; j++) {
-      var sub = str.substring(i, j);
-      if (sub.length < 4 || sub.length > 24) continue;
-      var d = dec(sub);
+  // 2026-12-14：组数多了（21 组），不能每组都 O(n²) 遍历——只试固定窗口：
+  // 推广码 base64 是 10 字符，店号 base64 是 11 字符，逐个位置滑窗解一次。
+  for (var len = 10; len <= 12; len++) {
+    for (var i = 0; i + len <= str.length; i++) {
+      var d = dec(str.substring(i, i + len));
       if (d && (/^P[A-Z0-9]{6}$/.test(d) || /^[a-z0-9]{8}$/.test(d))) return d;
     }
   }
