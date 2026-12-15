@@ -208,6 +208,7 @@ function submitOrder(items, paid) {
     document.getElementById('cartbar').style.display = 'none';
     document.getElementById('menu').innerHTML =
       '<div class="ok"><div class="big">✅</div><h2>下单成功</h2>' +
+      (MYHEAD ? '<p style="font-size:18px;font-weight:700;color:#e8611c;margin-bottom:6px">你的号：' + MYHEAD + ' 号</p>' : '') +
       '<p>订单号 ' + r.id + '<br>合计 ￥' + r.total + '<br>' +
       (paid ? '<b style="color:#e8611c">已通知老板收款，等老板确认</b><br>' : '吃完记得扫码付款<br>') +
       '<br>把订单号或桌号告诉老板就行</p>' +
@@ -322,18 +323,28 @@ if (!SHOP) {
     PAYQR_ALI_T = r.payqr_alipay_text || '';
     PAYQR_WX_T = r.payqr_wechat_text || '';
     PAYQR_T = r.payqr_text || '';
+    GUEST_NEWEACH = (r.head_new_each !== false);
     render();
     enterAsGuest();
   });
 }
-// 2026-12-15：老板开了「自动人头号」→ 客人扫码进门领号（同一设备当天同一个号），
-// 老板那边看到「几号坐哪桌」可以手动设桌号；客人没填桌号时订单自动用老板设的
+// 2026-12-15：老板开了「自动人头号」→ 客人扫码进门领号；
+// 默认「每次扫码都是新号」（gid 存 sessionStorage —— 关了页面再扫 = 新号，同页面刷新不变）；
+// 老板没勾「每次都换新号」时用 localStorage（同一台手机当天同号）
+var GUEST_NEWEACH = true;
 function enterAsGuest() {
   var gid = '';
-  try { gid = localStorage.getItem('dcg_' + SHOP) || ''; } catch (e) {}
+  var key = 'dcg_' + SHOP;
+  try {
+    if (GUEST_NEWEACH) gid = sessionStorage.getItem(key) || '';
+    else gid = localStorage.getItem(key + '_l') || '';
+  } catch (e) {}
   if (!gid) {
     gid = 'g' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    try { localStorage.setItem('dcg_' + SHOP, gid); } catch (e) {}
+    try {
+      if (GUEST_NEWEACH) sessionStorage.setItem(key, gid);
+      else localStorage.setItem(key + '_l', gid);
+    } catch (e) {}
   }
   api('guest_enter', { gid: gid }, function (err, r) {
     if (err || !r || !r.auto_head) return;
