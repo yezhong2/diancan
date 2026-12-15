@@ -10620,7 +10620,7 @@ function renderHome() {
     if (!el) return;
     if (err) { el.textContent = '查不到会员状态'; return; }
     var now = Math.floor(Date.now() / 1000);
-    var days = Math.floor((r.expire - now) / 86400);
+    var days = Math.ceil((r.expire - now) / 86400);   // 2026-12-15：跟后台管理一样向上取整（刚设 30 天就显示 30 天）
     var tip = document.getElementById('expireTip');
     if (r.expire > now) {
       el.textContent = '已开通 · 还剩 ' + days + ' 天' +
