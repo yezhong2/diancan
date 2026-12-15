@@ -40,6 +40,10 @@ input:focus{border-color:#e8611c}
 .item .n{flex:1.6;border:1px solid #eee;border-radius:6px;padding:8px;font-size:14px;outline:none}
 .item .p{flex:.65;border:1px solid #eee;border-radius:6px;padding:8px;font-size:14px;outline:none}
 .item .x{border:0;background:#ffecec;color:#d33;border-radius:6px;padding:8px 10px;font-size:13px}
+.catbar{display:flex;gap:6px;margin:2px 0 8px}
+.mv{border:0;background:#f2f2f2;color:#555;border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.2}
+.mv:disabled{opacity:.35}
+.item .mv{padding:8px 6px;font-size:15px}
 .addrow{border:0;background:#f6f6f6;color:#666;border-radius:8px;padding:9px;width:100%;font-size:13px;margin-top:4px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -10893,7 +10897,7 @@ function askAI(dataUrl) {
 
 function renderEdit(total) {
   var html = '<div class="card"><h2>核对菜单 <span class="tag">' + (total || 0) + ' 道</span></h2>' +
-    '<p class="muted" style="margin-bottom:12px">逐项改一下：名字、价格。看不清的补上，错的行删掉。</p><div id="cats"></div>' +
+    '<p class="muted" style="margin-bottom:12px">逐项改一下：名字、价格。看不清的补上，错的行删掉。↑↓ 可以挪分类和菜的顺序。</p><div id="cats"></div>' +
     '<button class="addrow" id="addCat">＋ 加一个分类</button>' +
     '<button class="btn" id="saveBtn" style="margin-top:14px">保存菜单</button>' +
     '<button class="btn gray" id="backBtn">取消</button></div>';
@@ -10918,6 +10922,13 @@ function renderEdit(total) {
   };
 }
 
+function moveArr(arr, i, d) {
+  var j = i + d;
+  if (j < 0 || j >= arr.length) return false;
+  var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  return true;
+}
+
 function renderCats() {
   var box = document.getElementById('cats');
   box.innerHTML = '';
@@ -10928,6 +10939,17 @@ function renderCats() {
     cn.className = 'catname'; cn.value = c.name || '';
     cn.oninput = function () { c.name = cn.value; };
     d.appendChild(cn);
+    // 2026-12-15：分类上移 / 下移（调整分类在菜单里的先后顺序）
+    var cbar = document.createElement('div');
+    cbar.className = 'catbar';
+    var cup = document.createElement('button');
+    cup.className = 'mv'; cup.textContent = '↑ 上移'; cup.disabled = (ci === 0);
+    cup.onclick = function () { if (moveArr(M.categories, ci, -1)) renderCats(); };
+    var cdn = document.createElement('button');
+    cdn.className = 'mv'; cdn.textContent = '↓ 下移'; cdn.disabled = (ci === M.categories.length - 1);
+    cdn.onclick = function () { if (moveArr(M.categories, ci, 1)) renderCats(); };
+    cbar.appendChild(cup); cbar.appendChild(cdn);
+    d.appendChild(cbar);
     (c.items || []).forEach(function (it, ii) {
       var row = document.createElement('div');
       row.className = 'item';
@@ -10937,10 +10959,17 @@ function renderCats() {
       var p = document.createElement('input');
       p.className = 'p'; p.type = 'number'; p.value = it.price; p.placeholder = '价格';
       p.oninput = function () { it.price = parseFloat(p.value) || 0; };
+      // 2026-12-15：这道菜上移 / 下移（调整同一分类里的先后顺序）
+      var up = document.createElement('button');
+      up.className = 'mv'; up.textContent = '↑'; up.disabled = (ii === 0);
+      up.onclick = function () { if (moveArr(c.items, ii, -1)) renderCats(); };
+      var dn = document.createElement('button');
+      dn.className = 'mv'; dn.textContent = '↓'; dn.disabled = (ii === c.items.length - 1);
+      dn.onclick = function () { if (moveArr(c.items, ii, 1)) renderCats(); };
       var x = document.createElement('button');
       x.className = 'x'; x.textContent = '删';
       x.onclick = function () { c.items.splice(ii, 1); renderCats(); };
-      row.appendChild(n); row.appendChild(p); row.appendChild(x);
+      row.appendChild(n); row.appendChild(p); row.appendChild(up); row.appendChild(dn); row.appendChild(x);
       d.appendChild(row);
     });
     var add = document.createElement('button');
