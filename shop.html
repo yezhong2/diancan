@@ -10377,6 +10377,12 @@ function renderHome() {
     '<p class="muted" id="menuInfo">加载中…</p>' +
     '<button class="btn ghost" id="editBtn" style="display:none">手动编辑菜单</button>' +
     '</div>' +
+    '<div class="card"><h2>⚙️ 订单设置</h2>' +
+    '<label style="display:flex;justify-content:space-between;align-items:center;font-size:15px;padding:4px 0">' +
+    '<span>客人下单后自动确认收款</span>' +
+    '<input type="checkbox" id="autoConfirm" style="width:22px;height:22px"></label>' +
+    '<p class="muted" style="font-size:12px;margin-top:6px;line-height:1.7">开了之后：客人扫码下单就算已收款，看板里直接标「已完成」，不用你手动点（手机有收款语音播报就不会漏单）。关着就是现在这样：客人点「我已付款」、你在看板里点确认。</p>' +
+    '</div>' +
     '<div class="card"><h2>🔑 店号与密码</h2>' +
     '<p class="muted">店号 <b>' + S.shop + '</b> · 密码 <b>' + S.token + '</b></p>' +
     '<p style="font-size:12px;color:#e8611c;margin-top:4px">截图存好这一行！换手机要用店号+密码登录</p>' +
@@ -10617,6 +10623,19 @@ function renderHome() {
   document.getElementById('logoutBtn').onclick = function () {
     if (!confirm('退出后要重新用店号+密码登录，确定？')) return;
     S = {}; saveS(); render();
+  };
+  // 2026-12-15：订单设置 —— 客人下单自动确认收款
+  api('shop_getconf', {}, function (err, r) {
+    var c = document.getElementById('autoConfirm');
+    if (c && !err && r) c.checked = !!r.auto_confirm;
+  });
+  document.getElementById('autoConfirm').onchange = function () {
+    var el = this;
+    var on = el.checked;
+    api('shop_setconf', { auto_confirm: on ? 1 : 0 }, function (err) {
+      if (err) { toast(err); el.checked = !on; return; }
+      toast(on ? '已开：客人下单自动确认收款' : '已关：下单后手动确认收款');
+    });
   };
   document.getElementById('upBtn').onclick = pickImage;
   document.getElementById('editBtn').onclick = function () {
