@@ -10340,6 +10340,10 @@ function renderHome() {
     '<span style="font-weight:600">🎫 自动人头号（客人随便坐时用）</span>' +
     '<input type="checkbox" id="autoHead" style="width:20px;height:20px">' +
     '</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:8px">' +
+    '<span>扫码自动显示下一个人头号（每次扫码都是新号）</span>' +
+    '<input type="checkbox" id="headNewEach" style="width:20px;height:20px">' +
+    '</div>' +
     '<div id="headList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center;display:none"></div>' +
     '<div id="headEditBox" style="display:none;gap:6px;margin-top:8px">' +
     '<input type="text" id="headTableInp" placeholder="坐几号桌？" style="flex:1">' +
@@ -10692,10 +10696,20 @@ function renderHome() {
   api('shop_getconf', {}, function (err, r2) {
     var c = document.getElementById('autoHead');
     if (c && !err && r2) c.checked = !!r2.auto_head;
+    var ne = document.getElementById('headNewEach');
+    if (ne && !err && r2) ne.checked = (r2.head_new_each !== false);
     var hl = document.getElementById('headList');
     if (hl) hl.style.display = (c && c.checked) ? 'flex' : 'none';
     loadHeads();
   });
+  document.getElementById('headNewEach').onchange = function () {
+    var el = this;
+    var on = el.checked;
+    api('shop_setconf', { head_new_each: on ? 1 : 0 }, function (err) {
+      if (err) { toast(err); el.checked = !on; return; }
+      toast(on ? '已开：每次扫码都是下一个人头号' : '已关：同一台手机当天同号');
+    });
+  };
   document.getElementById('autoHead').onchange = function () {
     var el = this;
     var on = el.checked;
