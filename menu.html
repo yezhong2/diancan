@@ -54,11 +54,20 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 </div>
 <div id="payLayer" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.62);z-index:100;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:18px;padding:22px 20px 18px;max-width:330px;width:86%;text-align:center">
-    <div style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
-    <div id="payAmt" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
-    <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px">
-    <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>付完点下面的按钮，老板会收到</div>
-    <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
+    <div id="payStep1" style="display:none">
+      <div style="font-size:17px;font-weight:600;color:#222">选择支付方式</div>
+      <div id="payAmt" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 10px">￥0</div>
+      <button id="payAliBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:6px;background:#1677ff;color:#fff;font-size:16px;font-weight:600">支付宝付款</button>
+      <button id="payWxBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#07c160;color:#fff;font-size:16px;font-weight:600">微信付款</button>
+    </div>
+    <div id="payStep2" style="display:none">
+      <div id="payWay" style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
+      <div id="payAmt2" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
+      <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px">
+      <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>付完点下面的按钮，老板会收到</div>
+      <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
+      <button id="backPayBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:10px;padding:6px">换支付宝 / 微信</button>
+    </div>
     <button id="laterBtn" style="width:100%;border:0;background:none;color:#999;font-size:13px;margin-top:10px;padding:6px">先不付，吃完再付</button>
   </div>
 </div>
@@ -166,6 +175,8 @@ function sum() {
 }
 
 var PAYQR = '';
+var PAYQR_ALI = '';
+var PAYQR_WX = '';
 var pendingItems = null;
 
 function collectItems() {
@@ -199,7 +210,8 @@ function submitOrder(items, paid) {
 document.getElementById('submit').onclick = function () {
   var items = collectItems();
   if (!items.length) return;
-  if (PAYQR) {
+  // 2026-12-15：收款码分支付宝/微信两个（老板分别传）—— 都有就先选支付方式，只有一个直接显示
+  if (PAYQR || PAYQR_ALI || PAYQR_WX) {
     pendingItems = items;
     var m = 0;
     items.forEach(function (it) {
@@ -211,12 +223,37 @@ document.getElementById('submit').onclick = function () {
       });
       if (g) m += g.price * it.qty;
     });
-    document.getElementById('payAmt').textContent = '￥' + m.toFixed(0);
-    document.getElementById('payQrImg').src = PAYQR;
+    var amt = '￥' + m.toFixed(0);
+    document.getElementById('payAmt').textContent = amt;
+    document.getElementById('payAmt2').textContent = amt;
+    if (PAYQR_ALI && PAYQR_WX) {
+      document.getElementById('payStep1').style.display = 'block';
+      document.getElementById('payStep2').style.display = 'none';
+    } else {
+      showPayQr(PAYQR_ALI ? '支付宝付款' : (PAYQR_WX ? '微信付款' : '扫码付款'),
+                PAYQR_ALI || PAYQR_WX || PAYQR);
+    }
     document.getElementById('payLayer').style.display = 'flex';
     return;
   }
   submitOrder(items, false);
+};
+
+function showPayQr(title, url) {
+  document.getElementById('payWay').textContent = title;
+  document.getElementById('payQrImg').src = url;
+  document.getElementById('payStep1').style.display = 'none';
+  document.getElementById('payStep2').style.display = 'block';
+}
+document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI); };
+document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX); };
+document.getElementById('backPayBtn').onclick = function () {
+  if (PAYQR_ALI && PAYQR_WX) {
+    document.getElementById('payStep1').style.display = 'block';
+    document.getElementById('payStep2').style.display = 'none';
+  } else {
+    document.getElementById('payLayer').style.display = 'none';
+  }
 };
 
 document.getElementById('paidBtn').onclick = function () {
@@ -255,6 +292,8 @@ if (!SHOP) {
     if (err) { fail(err); return; }
     DATA = { menu: r.menu };
     PAYQR = r.payqr || '';
+    PAYQR_ALI = r.payqr_alipay || '';
+    PAYQR_WX = r.payqr_wechat || '';
     render();
   });
 }
