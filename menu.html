@@ -183,6 +183,7 @@ var PAYQR_ALI_T = '';
 var PAYQR_WX_T = '';
 var PAYQR_T = '';
 var CUR_QR_TEXT = '';
+var MYHEAD = 0;
 var pendingItems = null;
 
 function collectItems() {
@@ -200,7 +201,8 @@ function submitOrder(items, paid) {
   var btn = document.getElementById('submit');
   btn.disabled = true; btn.textContent = '提交中…';
   document.getElementById('payLayer').style.display = 'none';
-  api('order_add', { items: items, table: document.getElementById('table').value || '', paid: paid }, function (err, r) {
+  // 2026-12-15：带上「人头号」（auto_head 模式），订单能对上老板设的桌号
+  api('order_add', { items: items, table: document.getElementById('table').value || '', paid: paid, head: MYHEAD || 0 }, function (err, r) {
     btn.disabled = false; btn.textContent = '去下单';
     if (err) { toast(err); return; }
     document.getElementById('cartbar').style.display = 'none';
@@ -321,6 +323,26 @@ if (!SHOP) {
     PAYQR_WX_T = r.payqr_wechat_text || '';
     PAYQR_T = r.payqr_text || '';
     render();
+    enterAsGuest();
+  });
+}
+// 2026-12-15：老板开了「自动人头号」→ 客人扫码进门领号（同一设备当天同一个号），
+// 老板那边看到「几号坐哪桌」可以手动设桌号；客人没填桌号时订单自动用老板设的
+function enterAsGuest() {
+  var gid = '';
+  try { gid = localStorage.getItem('dcg_' + SHOP) || ''; } catch (e) {}
+  if (!gid) {
+    gid = 'g' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    try { localStorage.setItem('dcg_' + SHOP, gid); } catch (e) {}
+  }
+  api('guest_enter', { gid: gid }, function (err, r) {
+    if (err || !r || !r.auto_head) return;
+    MYHEAD = r.head || 0;
+    if (!MYHEAD) return;
+    var hint = document.getElementById('hint');
+    if (hint) hint.textContent = hint.textContent.replace(/ · 你是 \d+ 号/g, '') + ' · 你是 ' + MYHEAD + ' 号';
+    var tb = document.getElementById('table');
+    if (tb && r.table && !tb.value) tb.value = r.table;
   });
 }
 </script>
