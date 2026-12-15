@@ -66,6 +66,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
       <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px;cursor:pointer">
       <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>也可以点一下码（放大图片）再长按识别<br>付完点下面的按钮，老板会收到</div>
       <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
+      <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">点我自动识别付款</button>
       <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
       <button id="backPayBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:10px;padding:6px">换支付宝 / 微信</button>
     </div>
@@ -178,6 +179,10 @@ function sum() {
 var PAYQR = '';
 var PAYQR_ALI = '';
 var PAYQR_WX = '';
+var PAYQR_ALI_T = '';
+var PAYQR_WX_T = '';
+var PAYQR_T = '';
+var CUR_QR_TEXT = '';
 var pendingItems = null;
 
 function collectItems() {
@@ -232,7 +237,8 @@ document.getElementById('submit').onclick = function () {
       document.getElementById('payStep2').style.display = 'none';
     } else {
       showPayQr(PAYQR_ALI ? '支付宝付款' : (PAYQR_WX ? '微信付款' : '扫码付款'),
-                PAYQR_ALI || PAYQR_WX || PAYQR);
+                PAYQR_ALI || PAYQR_WX || PAYQR,
+                PAYQR_ALI ? PAYQR_ALI_T : (PAYQR_WX ? PAYQR_WX_T : PAYQR_T));
     }
     document.getElementById('payLayer').style.display = 'flex';
     return;
@@ -240,9 +246,11 @@ document.getElementById('submit').onclick = function () {
   submitOrder(items, false);
 };
 
-function showPayQr(title, url) {
+function showPayQr(title, url, text) {
   document.getElementById('payWay').textContent = title;
   document.getElementById('payQrImg').src = url;
+  CUR_QR_TEXT = text || '';
+  document.getElementById('payGoBtn').style.display = CUR_QR_TEXT ? 'block' : 'none';
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
@@ -252,8 +260,16 @@ document.getElementById('zoomQrBtn').onclick = function () {
   var u = document.getElementById('payQrImg').src;
   if (u) location.href = u;
 };
-document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI); };
-document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX); };
+// 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
+// （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
+document.getElementById('payGoBtn').onclick = function () {
+  var t = CUR_QR_TEXT || '';
+  if (!t) { toast('没识别出收款链接，长按二维码识别付款'); return; }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(t)) { location.href = t; return; }
+  toast('二维码内容：' + String(t).slice(0, 30));
+};
+document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
+document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX, PAYQR_WX_T); };
 document.getElementById('backPayBtn').onclick = function () {
   if (PAYQR_ALI && PAYQR_WX) {
     document.getElementById('payStep1').style.display = 'block';
@@ -301,6 +317,9 @@ if (!SHOP) {
     PAYQR = r.payqr || '';
     PAYQR_ALI = r.payqr_alipay || '';
     PAYQR_WX = r.payqr_wechat || '';
+    PAYQR_ALI_T = r.payqr_alipay_text || '';
+    PAYQR_WX_T = r.payqr_wechat_text || '';
+    PAYQR_T = r.payqr_text || '';
     render();
   });
 }
