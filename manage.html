@@ -122,7 +122,7 @@ function renderPanel() {
 
     '<div class="card"><h2 onclick="toggleSec(&quot;shopSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">老板管理 <span id="shopSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
     '<div id="shopSec">' +
-    '<div class="row"><input type="text" id="shopSearch" placeholder="搜店名 / 店号" oninput="renderShopList()"></div>' +
+    '<div class="row"><input type="text" id="shopSearch" placeholder="搜店名 / 店号 / 设备号" oninput="renderShopList()"></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
     '<span class="muted" style="font-size:12px" id="shopSelInfo">没选</span>' +
     '<span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllShops()">全选 / 取消全选</span></div>' +
@@ -294,15 +294,18 @@ function toggleSec(id) {
 }
 var SHOP_DATA = [];
 var SHOP_SEL = {};
+function shopMatch(x, q) {
+  if (!q) return true;
+  return (x.name || '').toLowerCase().indexOf(q) >= 0 ||
+         x.shop.indexOf(q) >= 0 ||
+         (x.device || '').toLowerCase().indexOf(q) >= 0;
+}
 function renderShopList() {
   var box = document.getElementById('shopList');
   if (!box) return;
   var q = (document.getElementById('shopSearch') || {}).value || '';
   q = q.trim().toLowerCase();
-  var list = SHOP_DATA.filter(function (x) {
-    if (!q) return true;
-    return (x.name || '').toLowerCase().indexOf(q) >= 0 || x.shop.indexOf(q) >= 0;
-  });
+  var list = SHOP_DATA.filter(function (x) { return shopMatch(x, q); });
   if (!list.length) {
     box.innerHTML = '<p class="muted">' + (SHOP_DATA.length ? '没搜到' : '还没有老板') + '</p>';
     updShopSel();
@@ -342,10 +345,7 @@ function selShop(shop, on) { if (on) SHOP_SEL[shop] = 1; else delete SHOP_SEL[sh
 function selAllShops() {
   var q = (document.getElementById('shopSearch') || {}).value || '';
   q = q.trim().toLowerCase();
-  var list = SHOP_DATA.filter(function (x) {
-    if (!q) return true;
-    return (x.name || '').toLowerCase().indexOf(q) >= 0 || x.shop.indexOf(q) >= 0;
-  });
+  var list = SHOP_DATA.filter(function (x) { return shopMatch(x, q); });
   var allOn = list.length && list.every(function (x) { return SHOP_SEL[x.shop]; });
   list.forEach(function (x) { if (allOn) delete SHOP_SEL[x.shop]; else SHOP_SEL[x.shop] = 1; });
   renderShopList();
