@@ -5,21 +5,35 @@
 <title>老板端 · 扫码点餐</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f3f5;color:#222;padding:14px 12px 90px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+body{font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#222;padding:0 0 90px}
+#app{padding:0 12px}
+.appbar{position:sticky;top:0;z-index:60;background:linear-gradient(135deg,#e8611c,#ff9a4d);color:#fff;padding:16px 16px 18px;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 18px 18px;box-shadow:0 4px 14px rgba(232,97,28,.25);margin:0 -12px 12px}
+.ab-t{font-size:12px;opacity:.9;letter-spacing:1px}
+.ab-s{font-size:20px;font-weight:700;line-height:1.3}
+.ab-btn{background:rgba(255,255,255,.22);color:#fff;border-radius:20px;padding:8px 12px;font-size:13px;text-decoration:none;font-weight:600;white-space:nowrap}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
 h1{font-size:19px;margin-bottom:4px}
-h2{font-size:16px;margin-bottom:10px}
+h2{font-size:15px;font-weight:700;margin-bottom:10px}
 .muted{color:#999;font-size:13px}
-.btn{display:block;width:100%;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:600;margin-top:10px;background:#e8611c;color:#fff}
-.btn.ghost{background:#fff;color:#e8611c;border:1.5px solid #e8611c}
-.btn.gray{background:#f0f0f0;color:#555}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600;margin-top:10px;background:#e8611c;color:#fff;box-shadow:0 4px 12px rgba(232,97,28,.22)}
+.btn.ghost{background:#fff;color:#e8611c;border:1.5px solid #e8611c;box-shadow:none}
+.btn.gray{background:#f0f0f0;color:#555;box-shadow:none}
 .btn:disabled{opacity:.55}
 input[type=text],input[type=number]{width:100%;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-size:15px;outline:none;background:#fff}
 input:focus{border-color:#e8611c}
 .row{margin-bottom:10px}
 .lbl{font-size:13px;color:#888;margin-bottom:5px}
 .code{background:#f7f7f7;border-radius:8px;padding:10px;font-size:12px;word-break:break-all;color:#555;margin-top:8px}
-.qr{display:block;width:220px;height:220px;margin:12px auto}
+.qr{display:block;width:230px;height:230px;margin:8px auto 10px;border-radius:12px;padding:8px;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.1)}
+.hero{text-align:center}
+.hero .btn{max-width:320px;margin-left:auto;margin-right:auto}
+.grid4{display:flex;gap:10px;margin-bottom:12px}
+.g4b{flex:1;background:#fff;border:0;border-radius:14px;padding:14px 4px;font-size:13px;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.04);display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600}
+.g4b:active{transform:scale(.97)}
+.g4i{font-size:22px;line-height:1}
+.more{margin-top:10px;text-align:left}
+.more summary{font-size:12px;color:#888;cursor:pointer;padding:6px 0;text-align:center;list-style:none}
+.expire{background:#fff3e9;border:1px solid #ffd9b8;border-radius:12px;padding:12px 14px;margin-bottom:12px;color:#c0561a;font-size:14px}
 .cat{border:1px solid #eee;border-radius:10px;padding:10px;margin-bottom:10px}
 .catname{width:100%;border:0;border-bottom:1px solid #eee;font-size:15px;font-weight:600;padding:4px 0 8px;outline:none;margin-bottom:6px}
 .item{display:flex;gap:6px;align-items:center;margin-bottom:6px}
@@ -34,7 +48,6 @@ input:focus{border-color:#e8611c}
 .hide{display:none}
 </style></head>
 <body>
-<div style="padding:12px 14px 0;text-align:right"><a href="download2.html" style="display:inline-block;background:#fff3e9;color:#e8611c;border-radius:20px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none">📥 下载 App</a></div>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
 <div id="chatDlg" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:97;align-items:flex-end;justify-content:center">
@@ -212,53 +225,55 @@ function renderHome() {
   var dir = location.href.replace(/[^/]*(\?.*)?$/, '');
   var url = dir + 'menu.html?s=' + S.shop;
   document.getElementById('app').innerHTML =
-    '<div id="expireTip" style="display:none;background:#fff3e9;border:1px solid #ffd9b8;border-radius:12px;padding:12px 14px;margin-bottom:12px;color:#c0561a;font-size:14px" onclick="document.getElementById(\'memberBtn\')&&document.getElementById(\'memberBtn\').click()">' +
-    '⏰ 还有 <b id="expDays">3</b> 天到期，点这里续费（19.9 元 / 月）</div>' +
-    '<div class="card">' +
-    '<h1>' + esc(S.name) + '</h1>' +
-    '<p class="muted">店号 <b>' + S.shop + '</b> · 密码 <b>' + S.token + '</b></p>' +
-    '<p style="font-size:12px;color:#e8611c;margin-top:4px">截图存好这一行！换手机要用店号+密码登录</p>' +
-    '<p class="muted">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
-    '<div class="lbl" style="margin-top:14px">客人扫码这个二维码点菜</div>' +
-    '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(url) + '">' +
-    '<div class="code" id="qrUrl">' + esc(url) + '</div>' +
-    '<button class="btn ghost" id="copyBtn" style="margin-top:10px">复制客人链接</button>' +
-    '<p class="muted" style="font-size:12px;margin-top:8px;line-height:1.7">上面这行网址就是二维码里装的内容，顾客扫码打开的就是它。点「复制客人链接」可以把它发到微信群、发给不在店里的顾客，或者自己打开测试一下能不能用。</p>' +
-    '<div class="row" style="margin-top:18px"><div class="lbl">桌号专用码（选填）</div>' +
-    '<div style="display:flex;gap:8px"><input type="text" id="tableNo" placeholder="例如 A1 或 3号桌" maxlength="12" style="flex:1"><button class="btn" id="genQrBtn" style="width:auto;margin:0;padding:12px 18px">生成</button></div></div>' +
-    '<button class="btn" id="dlQrBtn">下载二维码</button>' +
-    '<p class="muted" style="font-size:12px;margin-top:12px;line-height:1.8">打印提示：拿这张图去<b>附近的广告店 / 打印店</b>，打印成 A5（半张 A4）大小，过塑一下贴在对应桌上。每桌生成自己的码，客人扫了自动带桌号。</p>' +
+    '<div class="appbar">' +
+      '<div><div class="ab-t">扫码点餐 · 老板端</div><div class="ab-s">' + esc(S.name) + '</div></div>' +
+      '<a class="ab-btn" id="getAppBtn" href="download2.html">📥 下载 App</a>' +
     '</div>' +
-    '<div class="card"><h2>收款码</h2>' +
+    '<div id="expireTip" class="expire" style="display:none" onclick="document.getElementById(\'memberBtn\')&&document.getElementById(\'memberBtn\').click()">' +
+    '⏰ 还有 <b id="expDays">3</b> 天到期，点这里续费（19.9 元 / 月）</div>' +
+    '<div class="card hero">' +
+    '<h2 style="text-align:center">📱 客人点餐码</h2>' +
+    '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(url) + '">' +
+    '<p class="muted" style="font-size:12px">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
+    '<button class="btn" id="dlQrBtn">下载二维码</button>' +
+    '<button class="btn ghost" id="copyBtn">复制客人链接</button>' +
+    '<details class="more"><summary>桌号专用码 / 链接 / 打印说明</summary>' +
+    '<div class="code" id="qrUrl">' + esc(url) + '</div>' +
+    '<div class="row" style="margin-top:10px"><div class="lbl">桌号专用码（选填）</div>' +
+    '<div style="display:flex;gap:8px"><input type="text" id="tableNo" placeholder="例如 A1 或 3号桌" maxlength="12" style="flex:1"><button class="btn" id="genQrBtn" style="width:auto;margin:0;padding:12px 18px">生成</button></div></div>' +
+    '<p class="muted" style="font-size:12px;margin-top:12px;line-height:1.8">上面这行网址就是二维码里装的内容，顾客扫码打开的就是它。打印提示：拿这张图去<b>附近的广告店 / 打印店</b>，打印成 A5（半张 A4）大小，过塑一下贴在对应桌上。每桌生成自己的码，客人扫了自动带桌号。</p>' +
+    '</details>' +
+    '</div>' +
+    '<div class="grid4">' +
+    '<button class="g4b" id="upBtn"><span class="g4i">📷</span>拍菜单</button>' +
+    '<button class="g4b" id="adminBtn"><span class="g4i">📋</span>订单</button>' +
+    '<button class="g4b" id="memberBtn"><span class="g4i">⭐</span>会员</button>' +
+    '<button class="g4b" id="inviteBtn"><span class="g4i">🎁</span>邀请</button>' +
+    '</div>' +
+    '<div class="card" id="alertCard" style="display:none"><h2>🔔 今日提醒</h2><div id="alertBox"></div></div>' +
+    '<div class="card"><h2>📊 周边同类对比</h2>' +
+    '<div id="areaBox"><p class="muted">加载中…</p></div></div>' +
+    '<div class="card"><h2>💳 收款码</h2>' +
     '<p class="muted" id="qrInfo">加载中…</p>' +
     '<img id="qrPreview" alt="收款码" style="display:none;width:170px;height:170px;object-fit:contain;margin:10px auto;border-radius:10px;background:#f7f7f7">' +
     '<button class="btn" id="qrUpBtn">上传我的收款码</button>' +
     '<button class="btn gray" id="qrDelBtn" style="display:none">删除收款码</button>' +
     '<p class="muted" style="font-size:12px;margin-top:10px;line-height:1.7">传上来之后，顾客点完菜会看到这个码，付完点「我已付款」，你在订单里点一下确认就行。不传也能用，顾客吃完当面付。</p>' +
     '</div>' +
-    '<div class="card"><h2>会员</h2>' +
+    '<div class="card"><h2>⭐ 会员状态</h2>' +
     '<p class="muted" id="subInfo">加载中…</p>' +
-    '<button class="btn ghost" id="memberBtn">会员 / 邀请好友</button>' +
-    '<button class="btn gray" id="inviteBtn" style="margin-top:8px">邀请朋友开店（你也送 30 天）</button>' +
     '</div>' +
-    '<div class="card"><h2>手机上装个 App</h2>' +
-    '<p class="muted">装 App 后客人下单手机会响，不用一直开着网页。建过店了，随时可以装。</p>' +
-    '<button class="btn" id="getAppBtn">下载安卓版 App</button></div>' +
-    '<div class="card" id="alertCard" style="display:none"><h2>今日提醒</h2><div id="alertBox"></div></div>' +
-    '<div class="card"><h2>周边同类对比</h2>' +
-    '<div id="areaBox"><p class="muted">加载中…</p></div></div>' +
-    '<div class="card"><h2>联系客服</h2>' +
-    '<p class="muted">开不了店、会员/结算、用着有问题，直接发消息给管理员。</p>' +
-    '<button class="btn ghost" id="contactBtn">联系管理员</button></div>' +
-    '<div class="card"><h2>菜单</h2>' +
+    '<div class="card"><h2>🧾 菜单</h2>' +
     '<p class="muted" id="menuInfo">加载中…</p>' +
-    '<button class="btn" id="upBtn">拍菜单照片 / 选图识别</button>' +
     '<button class="btn ghost" id="editBtn" style="display:none">手动编辑菜单</button>' +
     '</div>' +
-    '<div class="card"><h2>订单</h2>' +
-    '<p class="muted">客人下单后在这里看</p>' +
-    '<button class="btn" id="adminBtn">打开订单看板</button>' +
+    '<div class="card"><h2>🔑 店号与密码</h2>' +
+    '<p class="muted">店号 <b>' + S.shop + '</b> · 密码 <b>' + S.token + '</b></p>' +
+    '<p style="font-size:12px;color:#e8611c;margin-top:4px">截图存好这一行！换手机要用店号+密码登录</p>' +
     '</div>' +
+    '<div class="card"><h2>💬 联系客服</h2>' +
+    '<p class="muted">开不了店、会员/结算、用着有问题，直接发消息给管理员。</p>' +
+    '<button class="btn ghost" id="contactBtn">联系管理员</button></div>' +
     '<div class="card"><button class="btn gray" id="logoutBtn">退出登录</button></div>';
   var curQr = url;
   document.getElementById('genQrBtn').onclick = function () {
