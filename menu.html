@@ -63,8 +63,9 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
     <div id="payStep2" style="display:none">
       <div id="payWay" style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
       <div id="payAmt2" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
-      <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px">
-      <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>付完点下面的按钮，老板会收到</div>
+      <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px;cursor:pointer">
+      <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>也可以点一下码（放大图片）再长按识别<br>付完点下面的按钮，老板会收到</div>
+      <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
       <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
       <button id="backPayBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:10px;padding:6px">换支付宝 / 微信</button>
     </div>
@@ -245,6 +246,12 @@ function showPayQr(title, url) {
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
+// 2026-12-15：单击收款码 / 「点我放大收款码」→ 打开图片大图（微信/支付宝里放大后长按就能识别）
+document.getElementById('payQrImg').onclick = function () { if (this.src) location.href = this.src; };
+document.getElementById('zoomQrBtn').onclick = function () {
+  var u = document.getElementById('payQrImg').src;
+  if (u) location.href = u;
+};
 document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI); };
 document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX); };
 document.getElementById('backPayBtn').onclick = function () {
