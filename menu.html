@@ -184,6 +184,7 @@ var PAYQR_WX_T = '';
 var PAYQR_T = '';
 var CUR_QR_TEXT = '';
 var MYHEAD = 0;
+var MYGID = '';
 var pendingItems = null;
 
 function collectItems() {
@@ -202,6 +203,8 @@ function submitOrder(items, paid) {
   btn.disabled = true; btn.textContent = '提交中…';
   document.getElementById('payLayer').style.display = 'none';
   // 2026-12-15：带上「人头号」（auto_head 模式），订单能对上老板设的桌号
+  var tblNow = (document.getElementById('table').value || '').trim();
+  if (MYHEAD && MYGID && tblNow) api('guest_settable', { gid: MYGID, table: tblNow }, function () {});
   api('order_add', { items: items, table: document.getElementById('table').value || '', paid: paid, head: MYHEAD || 0 }, function (err, r) {
     btn.disabled = false; btn.textContent = '去下单';
     if (err) { toast(err); return; }
@@ -346,6 +349,7 @@ function enterAsGuest() {
       else localStorage.setItem(key + '_l', gid);
     } catch (e) {}
   }
+  MYGID = gid;
   api('guest_enter', { gid: gid }, function (err, r) {
     if (err || !r || !r.auto_head) return;
     MYHEAD = r.head || 0;
@@ -353,7 +357,21 @@ function enterAsGuest() {
     var hint = document.getElementById('hint');
     if (hint) hint.textContent = hint.textContent.replace(/ · 你是 \d+ 号/g, '') + ' · 你是 ' + MYHEAD + ' 号';
     var tb = document.getElementById('table');
-    if (tb && r.table && !tb.value) tb.value = r.table;
+    if (!tb) return;
+    if (r.table && !tb.value) tb.value = r.table;
+    // 2026-12-15：客人也可以自己填「我坐几号桌」→ 写进 heads（老板端头号列表会跟着显示）
+    tb.placeholder = '填你坐的桌号（老板能看到）';
+    if (!tb._ghook) {
+      tb._ghook = 1;
+      tb.addEventListener('change', function () {
+        if (!MYHEAD || !MYGID) return;
+        var v = tb.value.trim();
+        api('guest_settable', { gid: MYGID, table: v }, function (err2, r2) {
+          if (err2) return;
+          toast(r2 && r2.table ? ('已记下：' + MYHEAD + ' 号坐 ' + r2.table) : ('已清除 ' + MYHEAD + ' 号的桌号'));
+        });
+      });
+    }
   });
 }
 </script>
