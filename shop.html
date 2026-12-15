@@ -253,12 +253,20 @@ function renderHome() {
     '<div class="card" id="alertCard" style="display:none"><h2>🔔 今日提醒</h2><div id="alertBox"></div></div>' +
     '<div class="card"><h2>📊 周边同类对比</h2>' +
     '<div id="areaBox"><p class="muted">加载中…</p></div></div>' +
-    '<div class="card"><h2>💳 收款码</h2>' +
+    '<div class="card"><h2>💳 收款码（支付宝 / 微信）</h2>' +
     '<p class="muted" id="qrInfo">加载中…</p>' +
-    '<img id="qrPreview" alt="收款码" style="display:none;width:170px;height:170px;object-fit:contain;margin:10px auto;border-radius:10px;background:#f7f7f7">' +
-    '<button class="btn" id="qrUpBtn">上传我的收款码</button>' +
-    '<button class="btn gray" id="qrDelBtn" style="display:none">删除收款码</button>' +
-    '<p class="muted" style="font-size:12px;margin-top:10px;line-height:1.7">传上来之后，顾客点完菜会看到这个码，付完点「我已付款」，你在订单里点一下确认就行。不传也能用，顾客吃完当面付。</p>' +
+    '<div style="display:flex;gap:10px;margin-top:10px">' +
+    '<div style="flex:1;text-align:center">' +
+    '<img id="qrPreviewAli" alt="支付宝收款码" style="display:none;width:100%;max-width:150px;height:150px;object-fit:contain;border-radius:10px;background:#f7f7f7;margin:0 auto 8px">' +
+    '<button class="btn" id="qrUpAli" style="background:#1677ff;margin-top:0">上传支付宝码</button>' +
+    '<button class="btn gray" id="qrDelAli" style="display:none;margin-top:6px">删除支付宝码</button>' +
+    '</div>' +
+    '<div style="flex:1;text-align:center">' +
+    '<img id="qrPreviewWx" alt="微信收款码" style="display:none;width:100%;max-width:150px;height:150px;object-fit:contain;border-radius:10px;background:#f7f7f7;margin:0 auto 8px">' +
+    '<button class="btn" id="qrUpWx" style="background:#07c160;margin-top:0">上传微信码</button>' +
+    '<button class="btn gray" id="qrDelWx" style="display:none;margin-top:6px">删除微信码</button>' +
+    '</div></div>' +
+    '<p class="muted" style="font-size:12px;margin-top:10px;line-height:1.7">两个码都传上：顾客点下单后会先选「支付宝 / 微信」，再显示对应的码。只传一个也能用。不传：顾客下单时不会出现扫码付款这一步。</p>' +
     '</div>' +
     '<div class="card"><h2>⭐ 会员状态</h2>' +
     '<p class="muted" id="subInfo">加载中…</p>' +
@@ -304,15 +312,10 @@ function renderHome() {
   document.getElementById('adminBtn').onclick = function () {
     location.href = dir + 'admin.html?s=' + S.shop + '&t=' + S.token;
   };
-  document.getElementById('qrUpBtn').onclick = pickQr;
-  document.getElementById('qrDelBtn').onclick = function () {
-    if (!confirm('删掉收款码？顾客下单时就不会再看到付款码了')) return;
-    api('qr_del', {}, function (err) {
-      if (err) { toast(err); return; }
-      toast('已删除');
-      loadQr();
-    });
-  };
+  document.getElementById('qrUpAli').onclick = function () { pickQr('alipay'); };
+  document.getElementById('qrUpWx').onclick = function () { pickQr('wechat'); };
+  document.getElementById('qrDelAli').onclick = function () { delQr('alipay'); };
+  document.getElementById('qrDelWx').onclick = function () { delQr('wechat'); };
   loadQr();
   document.getElementById('inviteBtn').onclick = function () {
     // 2026-12-14：老板邀请老板，链接带自己的店号，对方建店双方各得 30 天
@@ -536,7 +539,7 @@ function renderHome() {
   });
 }
 
-function pickQr() {
+function pickQr(kind) {
   var input = document.createElement('input');
   input.type = 'file'; input.accept = 'image/*';
   input.onchange = function () {
@@ -545,10 +548,10 @@ function pickQr() {
     compress(f, function (dataUrl) {
       if (!dataUrl) { toast('读图失败，换一张'); return; }
       toast('正在上传…', true);
-      api('qr_save', { img: dataUrl }, function (err) {
+      api('qr_save', { img: dataUrl, kind: kind || '' }, function (err) {
         document.getElementById('toast').style.display = 'none';
         if (err) { toast('上传失败：' + err); return; }
-        toast('收款码已上传');
+        toast((kind === 'alipay' ? '支付宝' : kind === 'wechat' ? '微信' : '') + '收款码已上传');
         loadQr();
       });
     });
@@ -556,22 +559,34 @@ function pickQr() {
   input.click();
 }
 
+function delQr(kind) {
+  if (!confirm('删掉' + (kind === 'alipay' ? '支付宝' : '微信') + '收款码？')) return;
+  api('qr_del', { kind: kind }, function (err) {
+    if (err) { toast(err); return; }
+    toast('已删除');
+    loadQr();
+  });
+}
+
 function loadQr() {
   api('menu_get', {}, function (err, r) {
-    var img = document.getElementById('qrPreview');
     var info = document.getElementById('qrInfo');
-    var del = document.getElementById('qrDelBtn');
-    if (!img || !info || !del) return;
-    if (err || !r.payqr) {
-      img.style.display = 'none';
-      del.style.display = 'none';
-      info.textContent = '还没传收款码：顾客下单后直接提交订单';
-      return;
-    }
-    img.src = r.payqr;
-    img.style.display = 'block';
-    del.style.display = 'block';
-    info.textContent = '已上传：顾客点完菜会看到这个码';
+    var a = document.getElementById('qrPreviewAli');
+    var w = document.getElementById('qrPreviewWx');
+    if (!info || !a || !w) return;
+    if (err) { info.textContent = '读取收款码失败'; return; }
+    var hasA = !!(r.payqr_alipay), hasW = !!(r.payqr_wechat);
+    a.style.display = hasA ? 'block' : 'none';
+    if (hasA) a.src = r.payqr_alipay;
+    w.style.display = hasW ? 'block' : 'none';
+    if (hasW) w.src = r.payqr_wechat;
+    document.getElementById('qrDelAli').style.display = hasA ? 'block' : 'none';
+    document.getElementById('qrDelWx').style.display = hasW ? 'block' : 'none';
+    if (hasA && hasW) info.textContent = '支付宝码、微信码都传好了：顾客下单后可选支付宝或微信付款';
+    else if (hasA) info.textContent = '只传了支付宝码：顾客下单后直接显示支付宝码';
+    else if (hasW) info.textContent = '只传了微信码：顾客下单后直接显示微信码';
+    else if (r.payqr) info.textContent = '现在只有老的单张收款码：建议分别上传支付宝码和微信码，顾客就能二选一';
+    else info.textContent = '还没传收款码：顾客下单后直接提交订单';
   });
 }
 
