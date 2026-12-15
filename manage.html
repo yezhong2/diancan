@@ -127,7 +127,12 @@ function renderPanel() {
     '<span class="muted" style="font-size:12px" id="shopSelInfo">没选</span>' +
     '<span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllShops()">全选 / 取消全选</span></div>' +
     '<div id="shopList"><p class="muted">加载中…</p></div>' +
-    '<button class="btn ghost" id="batchAdd" style="margin-top:10px">给勾选的 +30 天</button>' +
+    '<div class="row" style="margin-top:10px"><div class="lbl">统一改天数（先在上面勾选要改的店）</div>' +
+    '<div style="display:flex;gap:8px;align-items:center">' +
+    '<input type="number" id="batchDays" placeholder="天数，例如 30" style="flex:1">' +
+    '<button class="btn ghost" id="batchSet" style="width:auto;margin:0;padding:10px 12px;font-size:14px;white-space:nowrap">都设为这个天数</button>' +
+    '<button class="btn ghost" id="batchAdd" style="width:auto;margin:0;padding:10px 12px;font-size:14px;white-space:nowrap">都加这个天数</button>' +
+    '</div></div>' +
     '<button class="btn" id="batchDel" style="background:#d33">删掉勾选的</button>' +
     '</div></div>' +
 
@@ -191,7 +196,8 @@ function renderPanel() {
   document.getElementById('batchChatDel').onclick = batchChatDel;
   document.getElementById('batchPromoDel').onclick = batchPromoDel;
   document.getElementById('reloadChat').onclick = loadChatList;
-  document.getElementById('batchAdd').onclick = batchAdd30;
+  document.getElementById('batchAdd').onclick = batchAddDays;
+  document.getElementById('batchSet').onclick = batchSetDays;
   document.getElementById('batchDel').onclick = batchDel;
   document.getElementById('saveBtn').onclick = save;
   document.getElementById('logoutBtn').onclick = function () {
@@ -302,12 +308,16 @@ function renderShopList() {
     updShopSel();
     return;
   }
+  var devCount = {};
+  SHOP_DATA.forEach(function (x) { if (x.device) devCount[x.device] = (devCount[x.device] || 0) + 1; });
   var html = '';
   list.forEach(function (x) {
     var d = new Date((x.created || 0) * 1000);
     var cd = (d.getMonth() + 1) + '-' + d.getDate();
     var st = x.days > 0 ? ('剩 ' + x.days + ' 天') : '已过期';
     var ck = SHOP_SEL[x.shop] ? ' checked' : '';
+    var dv = x.device || '';
+    var sameDev = dv && devCount[dv] > 1;
     html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
       '<label style="display:flex;align-items:center;gap:8px;flex:1"><input type="checkbox" onchange="selShop(\'' + x.shop + '\',this.checked)"' + ck + ' style="width:18px;height:18px"><b>' + esc(x.name || '（没名字）') + '</b></label>' +
@@ -316,8 +326,10 @@ function renderShopList() {
       (x.has_menu ? '有菜单' : '没传过菜单') + ' · ' + (x.orders || 0) + ' 单' +
       (x.promo ? ' · 推广 ' + esc(x.promo) : '') +
       (x.invited_by ? ' · 邀请 ' + esc(x.invited_by) : '') + '</div>' +
+      '<div class="muted" style="font-size:12px;margin-left:26px">📱 设备：' +
+      (dv ? esc(dv) + (sameDev ? ' <b style="color:#d33"> · 同设备共 ' + devCount[dv] + ' 家</b>' : '') : '没记录') + '</div>' +
       '<div style="margin-top:6px;margin-left:26px;display:flex;gap:6px;flex-wrap:wrap">' +
-      '<button onclick="editShop(\'' + x.shop + '\',\'add30\')" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:5px 10px;font-size:12px">+30 天</button>' +
+      '<button onclick="editShop(\'' + x.shop + '\',\'days\')" style="border:0;background:#fff3e9;color:#e8611c;border-radius:6px;padding:5px 10px;font-size:12px">改天数</button>' +
       '<button onclick="editShop(\'' + x.shop + '\',\'name\')" style="border:0;background:#f0f0f0;color:#555;border-radius:6px;padding:5px 10px;font-size:12px">改名</button>' +
       '<button onclick="delShop(\'' + x.shop + '\')" style="border:0;background:#fdecea;color:#d33;border-radius:6px;padding:5px 10px;font-size:12px">删除</button>' +
       '<button onclick="openChat(\'' + x.shop + '\')" style="border:0;background:#e8f0fe;color:#1a73e8;border-radius:6px;padding:5px 10px;font-size:12px">联系</button>' +
@@ -342,14 +354,35 @@ function updShopSel() {
   var el = document.getElementById('shopSelInfo');
   if (el) el.textContent = Object.keys(SHOP_SEL).length ? ('已选 ' + Object.keys(SHOP_SEL).length + ' 个') : '没选';
 }
-function batchAdd30() {
+function batchDaysVal() {
+  var v = parseInt((document.getElementById('batchDays') || {}).value, 10);
+  if (isNaN(v) || v < 0) { toast('先在上面的框里填天数（数字）'); return null; }
+  return v;
+}
+function batchSetDays() {
   var ids = Object.keys(SHOP_SEL);
   if (!ids.length) { toast('先在老板列表里勾选'); return; }
-  askConfirm('给勾选的 ' + ids.length + ' 家各加 30 天？', function () {
-    var i = 0;
+  var n = batchDaysVal();
+  if (n === null) return;
+  askConfirm('把勾选的 ' + ids.length + ' 家店的剩余天数都设为 ' + n + ' 天？\n（0 = 立即到期）', function () {
+    var i = 0, ok = 0;
     (function next() {
-      if (i >= ids.length) { toast('已加完 ' + ids.length + ' 家'); SHOP_SEL = {}; loadStats(); return; }
-      post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: ids[i++], add_days: 30 }, function () { next(); });
+      if (i >= ids.length) { toast('已把 ' + ok + ' 家设为 ' + n + ' 天'); SHOP_SEL = {}; loadStats(); return; }
+      post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: ids[i++], expire: n }, function (err) { if (!err) ok++; next(); });
+    })();
+  });
+}
+function batchAddDays() {
+  var ids = Object.keys(SHOP_SEL);
+  if (!ids.length) { toast('先在老板列表里勾选'); return; }
+  var n = batchDaysVal();
+  if (n === null) return;
+  if (!n) { toast('加的天数要大于 0'); return; }
+  askConfirm('给勾选的 ' + ids.length + ' 家店各加 ' + n + ' 天？', function () {
+    var i = 0, ok = 0;
+    (function next() {
+      if (i >= ids.length) { toast('已给 ' + ok + ' 家各加 ' + n + ' 天'); SHOP_SEL = {}; loadStats(); return; }
+      post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: ids[i++], add_days: n }, function (err) { if (!err) ok++; next(); });
     })();
   });
 }
@@ -464,11 +497,17 @@ function batchChatDel() {
   });
 }
 function editShop(shop, kind) {
-  if (kind === 'add30') {
-    post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: shop, add_days: 30 }, function (err) {
-      if (err) { toast(err); return; }
-      toast('已加 30 天');
-      loadStats();
+  if (kind === 'days') {
+    var cur = 0;
+    SHOP_DATA.forEach(function (y) { if (y.shop === shop) cur = y.days > 0 ? y.days : 0; });
+    askText('把 ' + shop + ' 的剩余天数改成几天？（现在 ' + cur + ' 天，0 = 立即到期）', String(cur > 0 ? cur : 30), function (v) {
+      var n = parseInt(v, 10);
+      if (isNaN(n) || n < 0) { toast('天数要填数字'); return; }
+      post({ action: 'diancan', do: 'shop_edit', admin: KEY, shop: shop, expire: n }, function (err) {
+        if (err) { toast(err); return; }
+        toast('已设为 ' + n + ' 天');
+        loadStats();
+      });
     });
     return;
   }
