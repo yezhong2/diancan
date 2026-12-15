@@ -95,9 +95,9 @@ function render() {
     var d = document.createElement('div');
     d.className = 'card' + (o._new && !o.done ? ' new' : '') + (o.done ? ' done' : '');
     var html = '<div class="head"><span class="big">' + (o.table ? '桌号 ' + esc(o.table) : '打包 / 无桌号') + '</span>' +
-      (o.done ? '<span class="tag">已完成</span>' : '') + '</div>' +
+      (o.done ? '<span class="tag">已完成' + (o.auto_done ? ' · 自动确认' : '') + '</span>' : '') + '</div>' +
       '<div class="muted">' + new Date((o.time || 0) * 1000).toLocaleString() + ' · 单号 ' + esc(o.id) +
-      (o.paid && !o.done ? ' · <b style="color:#e8611c">客人已付款待确认</b>' : '') + '</div><div class="items">';
+      (o.paid ? ' · <b style="color:#e8611c">客人点过「我已付款」</b>' : ' · 客人没点付款按钮') + '</div><div class="items">';
     (o.items || []).forEach(function (it) {
       html += '<div class="it"><span>' + esc(it.name) + (it.note ? '（' + esc(it.note) + '）' : '') + ' ×' + it.qty + '</span><span>￥' + (it.price * it.qty) + '</span></div>';
     });
