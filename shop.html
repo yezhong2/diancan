@@ -10335,6 +10335,17 @@ function renderHome() {
     '⏰ 还有 <b id="expDays">3</b> 天到期，点这里续费（19.9 元 / 月）</div>' +
     '<div class="card hero">' +
     '<h2 style="text-align:center">📱 客人点餐码</h2>' +
+    '<div id="headBox" style="margin:0 0 10px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">' +
+    '<span style="font-weight:600">🎫 自动人头号（客人随便坐时用）</span>' +
+    '<input type="checkbox" id="autoHead" style="width:20px;height:20px">' +
+    '</div>' +
+    '<div id="headList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center;display:none"></div>' +
+    '<div id="headEditBox" style="display:none;gap:6px;margin-top:8px">' +
+    '<input type="text" id="headTableInp" placeholder="坐几号桌？" style="flex:1">' +
+    '<button class="btn" id="headTableOk" style="width:auto;margin:0;padding:10px 16px;font-size:14px">确定</button>' +
+    '</div>' +
+    '</div>' +
     '<img class="qr" id="qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(url) + '">' +
     '<p class="muted" style="font-size:12px">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
     '<button class="btn" id="dlQrBtn">下载二维码</button>' +
@@ -10635,6 +10646,76 @@ function renderHome() {
     api('shop_setconf', { auto_confirm: on ? 1 : 0 }, function (err) {
       if (err) { toast(err); el.checked = !on; return; }
       toast(on ? '已开：客人下单自动确认收款' : '已关：下单后手动确认收款');
+    });
+  };
+  // 2026-12-15：自动人头号 —— 客人扫码自动编号（1号 2号…）；老板看到几号坐哪桌点一下设桌号
+  var HEAD_DATA = [];
+  var HEAD_EDIT = 0;
+  function renderHeads() {
+    var box = document.getElementById('headList');
+    if (!box) return;
+    if (!HEAD_DATA.length) {
+      box.innerHTML = '<span class="muted" style="font-size:12px">今天还没有客人扫码</span>';
+      return;
+    }
+    var h = '';
+    HEAD_DATA.forEach(function (x) {
+      var on = HEAD_EDIT === x.head;
+      h += '<button onclick="window.__headEdit(' + x.head + ')" style="border:' + (on ? '2px solid #e8611c' : '1px solid #eee') + ';background:#fff;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.4">' +
+        '<b>' + x.head + '号</b><br><span style="color:' + (x.table ? '#e8611c' : '#999') + ';font-size:11px">' + (x.table ? esc(x.table) : '未指定') + '</span></button>';
+    });
+    box.innerHTML = h;
+  }
+  window.__headEdit = function (n) {
+    HEAD_EDIT = (HEAD_EDIT === n) ? 0 : n;
+    var eb = document.getElementById('headEditBox');
+    if (!eb) return;
+    if (HEAD_EDIT) {
+      eb.style.display = 'flex';
+      var inp = document.getElementById('headTableInp');
+      inp.placeholder = HEAD_EDIT + ' 号坐几号桌？';
+      var cur = '';
+      HEAD_DATA.forEach(function (x) { if (x.head === HEAD_EDIT) cur = x.table || ''; });
+      inp.value = cur;
+    } else {
+      eb.style.display = 'none';
+    }
+    renderHeads();
+  };
+  function loadHeads() {
+    api('head_list', {}, function (err, r) {
+      if (err) return;
+      HEAD_DATA = (r && r.heads) || [];
+      renderHeads();
+    });
+  }
+  api('shop_getconf', {}, function (err, r2) {
+    var c = document.getElementById('autoHead');
+    if (c && !err && r2) c.checked = !!r2.auto_head;
+    var hl = document.getElementById('headList');
+    if (hl) hl.style.display = (c && c.checked) ? 'flex' : 'none';
+    loadHeads();
+  });
+  document.getElementById('autoHead').onchange = function () {
+    var el = this;
+    var on = el.checked;
+    api('shop_setconf', { auto_head: on ? 1 : 0 }, function (err) {
+      if (err) { toast(err); el.checked = !on; return; }
+      var hl = document.getElementById('headList');
+      if (hl) hl.style.display = on ? 'flex' : 'none';
+      toast(on ? '已开：客人扫码自动编号（1号、2号…）' : '已关：自动人头号');
+      loadHeads();
+    });
+  };
+  document.getElementById('headTableOk').onclick = function () {
+    if (!HEAD_EDIT) return;
+    var t = document.getElementById('headTableInp').value.trim();
+    api('head_settable', { head: HEAD_EDIT, table: t }, function (err) {
+      if (err) { toast(err); return; }
+      toast(HEAD_EDIT + '号 → ' + (t || '清除桌号'));
+      document.getElementById('headEditBox').style.display = 'none';
+      HEAD_EDIT = 0;
+      loadHeads();
     });
   };
   document.getElementById('upBtn').onclick = pickImage;
