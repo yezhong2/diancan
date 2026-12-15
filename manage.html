@@ -122,7 +122,13 @@ function renderPanel() {
 
     '<div class="card"><h2 onclick="toggleSec(&quot;shopSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">老板管理 <span id="shopSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
     '<div id="shopSec">' +
-    '<div class="row"><input type="text" id="shopSearch" placeholder="搜店名 / 店号 / 设备号" oninput="renderShopList()"></div>' +
+    '<div class="row" style="display:flex;gap:8px">' +
+    '<input type="text" id="shopSearch" placeholder="搜店名 / 店号 / 设备号" oninput="renderShopList()" style="flex:1;width:auto">' +
+    '<select id="shopSort" onchange="renderShopList()" style="border:1px solid #ddd;border-radius:8px;padding:10px 6px;font-size:12px;background:#fff;outline:none">' +
+    '<option value="new">按时间：新→旧</option>' +
+    '<option value="old">按时间：旧→新</option>' +
+    '<option value="dev">按同设备家数：多→少</option>' +
+    '</select></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
     '<span class="muted" style="font-size:12px" id="shopSelInfo">没选</span>' +
     '<span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllShops()">全选 / 取消全选</span></div>' +
@@ -303,16 +309,31 @@ function shopMatch(x, q) {
 function renderShopList() {
   var box = document.getElementById('shopList');
   if (!box) return;
+  var devCount = {};
+  SHOP_DATA.forEach(function (x) { if (x.device) devCount[x.device] = (devCount[x.device] || 0) + 1; });
   var q = (document.getElementById('shopSearch') || {}).value || '';
   q = q.trim().toLowerCase();
   var list = SHOP_DATA.filter(function (x) { return shopMatch(x, q); });
+  // 2026-12-15：排序 —— 按时间（新→旧 / 旧→新）/ 按同设备家数（多→少）
+  var sortMode = (document.getElementById('shopSort') || {}).value || 'new';
+  list = list.slice();
+  if (sortMode === 'old') {
+    list.sort(function (a, b) { return (a.created || 0) - (b.created || 0); });
+  } else if (sortMode === 'dev') {
+    list.sort(function (a, b) {
+      var da = a.device ? (devCount[a.device] || 0) : 0;
+      var db = b.device ? (devCount[b.device] || 0) : 0;
+      if (db !== da) return db - da;
+      return (b.created || 0) - (a.created || 0);
+    });
+  } else {
+    list.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+  }
   if (!list.length) {
     box.innerHTML = '<p class="muted">' + (SHOP_DATA.length ? '没搜到' : '还没有老板') + '</p>';
     updShopSel();
     return;
   }
-  var devCount = {};
-  SHOP_DATA.forEach(function (x) { if (x.device) devCount[x.device] = (devCount[x.device] || 0) + 1; });
   var html = '';
   list.forEach(function (x) {
     var d = new Date((x.created || 0) * 1000);
