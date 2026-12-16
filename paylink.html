@@ -5,29 +5,56 @@
 <title>打开付款</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#222;padding:46px 20px;text-align:center}
-.card{background:#fff;border-radius:18px;padding:26px 18px;box-shadow:0 4px 16px rgba(0,0,0,.06);max-width:340px;margin:0 auto}
+body{font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#222;padding:30px 20px;text-align:center}
+.card{background:#fff;border-radius:18px;padding:24px 18px;box-shadow:0 4px 16px rgba(0,0,0,.06);max-width:360px;margin:0 auto}
 h1{font-size:19px;margin-bottom:6px}
 p{color:#888;font-size:13px;line-height:1.8}
-#go{display:block;margin:18px 0 12px;background:#e8611c;color:#fff;border-radius:24px;padding:15px;font-size:17px;font-weight:700;text-decoration:none}
+.big{display:block;margin:16px 0 10px;background:#e8611c;color:#fff;border-radius:24px;padding:15px;font-size:17px;font-weight:700;text-decoration:none}
+.ghost{display:block;margin:10px 0 4px;border:1.5px solid #e8611c;color:#e8611c;border-radius:24px;padding:12px;font-size:15px;font-weight:600;text-decoration:none}
+#qr{display:block;width:78vw;max-width:300px;margin:10px auto 6px;border-radius:12px;border:1px solid #eee}
+ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;padding-left:20px}
 </style></head>
 <body>
 <div class="card">
   <h1 id="ttl">打开付款页面</h1>
   <p id="sub">点下面的按钮，装了微信/支付宝的手机就会直接打开付款</p>
-  <a id="go" href="#">点我打开付款</a>
-  <p>没反应？把这一页的链接复制到手机浏览器里打开，再点上面的按钮</p>
+  <a id="go" class="big" href="#">点我打开付款</a>
+  <div id="wxbox" style="display:none">
+    <img id="qr" alt="微信收款码" src="">
+    <p style="color:#e8611c;font-weight:600">微信不让网页直接跳付款页，照这两步走：</p>
+    <ol>
+      <li>长按上面收款码 → 保存图片（或点下面「保存收款码」）</li>
+      <li>打开微信 → 扫一扫 → 右上角「相册」选这张图 → 付钱</li>
+    </ol>
+    <a id="saveBtn" class="ghost" href="#">保存收款码</a>
+    <a id="wxBtn" class="ghost" href="weixin://">打开微信</a>
+  </div>
+  <p id="hint">没反应？把这一页的链接复制到手机浏览器里打开，再点上面的按钮</p>
 </div>
 <script>
 (function () {
-  var t = (new URLSearchParams(location.search)).get('t') || '';
+  var q = new URLSearchParams(location.search);
+  var t = q.get('t') || '', img = q.get('img') || '';
   var go = document.getElementById('go');
   if (!t) { document.getElementById('ttl').textContent = '链接不完整'; return; }
   go.href = t;
   if (/qr\.alipay\.com|alipays?[:]/i.test(t)) {
     document.getElementById('ttl').textContent = '支付宝付款';
-  } else if (/^wxp:|^weixin:/i.test(t)) {
+    return;
+  }
+  if (/^wxp:|^weixin:/i.test(t)) {
+    // 2026-12-17：浏览器里 wxp:// 点了没反应（微信没注册这个 scheme）→ 收码 + 微信扫一扫相册
     document.getElementById('ttl').textContent = '微信付款';
+    document.getElementById('go').style.display = 'none';
+    document.getElementById('hint').style.display = 'none';
+    if (img) {
+      document.getElementById('qr').src = img;
+      document.getElementById('saveBtn').href = img;
+      document.getElementById('wxbox').style.display = 'block';
+      document.getElementById('sub').textContent = '微信收款码在下面，按下面两步付款';
+    } else {
+      document.getElementById('sub').textContent = '这个链接在浏览器里打不开微信付款（微信的限制）';
+    }
   }
 })();
 </script>
