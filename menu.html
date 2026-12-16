@@ -88,6 +88,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var SHOP = (new URLSearchParams(location.search)).get('s') || '';
 var TABLE = (new URLSearchParams(location.search)).get('t') || '';
+var AUTOPAY = (new URLSearchParams(location.search)).get('autopay') || '';
 var DATA = null, cart = {};
 
 function api(do_, body, cb) {
@@ -315,17 +316,24 @@ document.getElementById('payGoBtn').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) { toast('没识别出收款链接'); return; }
   if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
-    // 2026-12-17：支付宝、微信都先复制链接 + 把链接显示出来（可点），再照原样 location.href
+    // 2026-12-17：支付宝、微信都先复制链接 + 把链接显示出来（可点）
     copyLink(t);
     var a = document.getElementById('payLinkText');
     a.href = t; a.textContent = t;
     document.getElementById('payLinkBox').style.display = 'block';
-    toast('已复制付款链接，打不开就到浏览器粘贴打开', true);
-    setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
-    // 2026-12-17：自制浏览器（App 里的 WebView，有 DianCanBrowser 桥）→ 原生直接调起微信/支付宝付款
+    // 自制浏览器（App 里的 WebView，有 DianCanBrowser 桥）→ 原生直接调起微信/支付宝付款
     if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
+      toast('已复制付款链接', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
       try { DianCanBrowser.openPay(t); return; } catch (e) {}
     }
+    // 不在自制浏览器 → 自动打开自制浏览器（带 autopay：进去自动拉起付款）
+    if (openSelfBrowser(t)) {
+      toast('已复制付款链接，正在打开自制浏览器…', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+      return;
+    }
+    // 微信里打不开自制浏览器（openSelfBrowser 已经弹了提示）→ 还是试一下原链接
     location.href = t;
     return;
   }
@@ -335,28 +343,46 @@ document.getElementById('payLinkCopy').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) return;
   copyLink(t);
-  toast('已复制付款链接，到手机浏览器粘贴打开就能付款');
+  if (!openSelfBrowser(t)) return;   // 微信里：openSelfBrowser 已经给了提示
+  if (window.DianCanBrowser && window.DianCanBrowser.openPay) return;  // 已经在自制浏览器里 → 已直接拉起付款
+  toast('已复制付款链接，正在打开自制浏览器…', true);
+  setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
 };
-// 2026-12-17：普通浏览器/微信里「点我自动识别付款」跳不了 wxp:// —— 加「打开自制浏览器」按钮：
-// 用我们 App 里的 BrowserActivity（有 DianCanBrowser 桥，原生 startActivity 交给系统）来付款。
+// 2026-12-17：普通浏览器/微信里「点我自动识别付款」跳不了 wxp:// —— 用自制浏览器
+// （BrowserActivity，有 DianCanBrowser 桥，原生 startActivity 交给系统）来付款。
+var IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent || '');
 function menuUrlForSelfBrowser() {
   var u = 'https://yezhong2.github.io/diancan/menu.html?s=' + encodeURIComponent(SHOP || '');
   if (TABLE) u += '&t=' + encodeURIComponent(TABLE);
   return u;
 }
-document.getElementById('paySelfBrowser').onclick = function () {
-  // 已经在自制浏览器里就不用再开了
-  if (window.DianCanBrowser && window.DianCanBrowser.openPay) return;
-  var url = menuUrlForSelfBrowser();
-  // 在 App 里（老板端 WebView 有 AndroidApp 桥）→ 原生直接开 BrowserActivity
-  if (window.AndroidApp && window.AndroidApp.openBrowser) {
-    try { window.AndroidApp.openBrowser(url); return; } catch (e) {}
+// 打开自制浏览器；payText 非空就把付款链接带上（&autopay=… 进去自动拉起微信/支付宝付款）
+function openSelfBrowser(payText) {
+  // 已经在自制浏览器里 → 直接原生拉起付款
+  if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
+    if (payText) { try { DianCanBrowser.openPay(payText); } catch (e) {} }
+    return true;
   }
-  // 普通手机浏览器 → diancan://browser?url=... 深链交给系统找我们的 App
-  try { location.href = 'diancan://browser?url=' + encodeURIComponent(url); } catch (e) {}
-  toast('正在打开自制浏览器…打不开的话，用手机自带的相机扫桌上的点餐码', true);
-  setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
-};
+  var url = menuUrlForSelfBrowser();
+  if (payText) url += '&autopay=' + encodeURIComponent(payText);
+  // App 里（老板端 WebView 有 AndroidApp 桥）→ 原生直接开 BrowserActivity
+  if (window.AndroidApp && window.AndroidApp.openBrowser) {
+    try { window.AndroidApp.openBrowser(url); return true; } catch (e) {}
+  }
+  if (IS_WECHAT) {
+    toast('微信里打不开自制浏览器：点右上角 ··· →「在浏览器打开」再点这个按钮；或者用手机自带的相机扫点餐码', true);
+    setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 6000);
+    return false;
+  }
+  // 手机浏览器：先试 intent://（Chrome 直接拉起 App），没起来再试 diancan:// 深链
+  var enc = encodeURIComponent(url);
+  try { location.href = 'intent://browser?url=' + enc + '#Intent;scheme=diancan;package=com.studio.diancan;end'; } catch (e) {}
+  setTimeout(function () {
+    try { if (document.visibilityState === 'visible') location.href = 'diancan://browser?url=' + enc; } catch (e) {}
+  }, 900);
+  return true;
+}
+document.getElementById('paySelfBrowser').onclick = function () { openSelfBrowser(''); };
 document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
 document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX, PAYQR_WX_T); };
 document.getElementById('backPayBtn').onclick = function () {
@@ -412,6 +438,10 @@ if (!SHOP) {
     GUEST_NEWEACH = (r.head_new_each !== false);
     render();
     enterAsGuest();
+    // 2026-12-17：带着 &autopay=<付款链接> 从深链进来（自制浏览器里）→ 自动拉起微信/支付宝付款
+    if (AUTOPAY && window.DianCanBrowser && window.DianCanBrowser.openPay) {
+      try { setTimeout(function () { DianCanBrowser.openPay(AUTOPAY); }, 700); } catch (e) {}
+    }
   });
 }
 // 2026-12-15：老板开了「自动人头号」→ 客人扫码进门领号；
