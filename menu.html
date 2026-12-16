@@ -63,7 +63,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
     <div id="payStep2" style="display:none">
       <div id="payWay" style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
       <div id="payAmt2" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
-      <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px;cursor:pointer">
+      <img id="payQrImg" alt="收款码" style="width:250px;height:250px;max-width:72vw;max-height:72vw;object-fit:contain;margin:6px auto 4px;display:block;border-radius:10px;cursor:pointer">
       <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>也可以点一下码（放大图片）再长按识别<br>付完点下面的按钮，老板会收到</div>
       <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
       <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">点我自动识别付款</button>
@@ -74,7 +74,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
   </div>
 </div>
 <div id="qrZoom" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:200;align-items:center;justify-content:center;flex-direction:column" onclick="this.style.display='none'">
-  <img id="qrZoomImg" alt="收款码" style="width:84vw;max-width:440px;height:84vw;max-height:440px;object-fit:contain;background:#fff;border-radius:14px;padding:10px" onclick="event.stopPropagation()">
+  <img id="qrZoomImg" alt="收款码" style="width:92vw;max-width:540px;height:92vw;max-height:540px;object-fit:contain;background:#fff;border-radius:14px;padding:10px" onclick="event.stopPropagation()">
   <div style="color:#ddd;font-size:13px;margin-top:14px;line-height:1.8;text-align:center">长按图片识别付款<br>点空白处关闭</div>
 </div>
 <div class="toast" id="toast"></div>
