@@ -68,8 +68,8 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
       <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
       <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">点我自动识别付款</button>
       <div id="payLinkBox" style="display:none;margin-top:10px;background:#fff7e9;border:1px solid #ffd9a8;border-radius:10px;padding:10px;text-align:left">
-        <div style="font-size:12px;color:#8a5a1c;line-height:1.7">付款链接（复制后到手机浏览器粘贴打开就能付款）：</div>
-        <div id="payLinkText" style="font-size:12px;color:#333;word-break:break-all;user-select:text;-webkit-user-select:text;line-height:1.6;margin:4px 0"></div>
+        <div style="font-size:12px;color:#8a5a1c;line-height:1.7">付款链接（点下面蓝字打开，或复制到手机浏览器地址栏打开）：</div>
+        <a id="payLinkText" href="#" style="display:block;font-size:12px;color:#1677ff;text-decoration:underline;word-break:break-all;line-height:1.6;margin:4px 0"></a>
         <button id="payLinkCopy" style="width:100%;border:0;border-radius:16px;padding:8px;background:#e8611c;color:#fff;font-size:13px">复制付款链接</button>
       </div>
       <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
@@ -310,13 +310,13 @@ document.getElementById('payGoBtn').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) { toast('没识别出收款链接'); return; }
   if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
-    if (!/^https?:/i.test(t)) {
-      copyLink(t);
-      toast('已复制付款链接，打不开就到浏览器粘贴打开', true);
-      document.getElementById('payLinkText').textContent = t;
-      document.getElementById('payLinkBox').style.display = 'block';
-      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
-    }
+    // 2026-12-17：支付宝、微信都先复制链接 + 把链接显示出来（可点），再照原样 location.href
+    copyLink(t);
+    var a = document.getElementById('payLinkText');
+    a.href = t; a.textContent = t;
+    document.getElementById('payLinkBox').style.display = 'block';
+    toast('已复制付款链接，打不开就到浏览器粘贴打开', true);
+    setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
     location.href = t;
     return;
   }
