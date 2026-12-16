@@ -10647,6 +10647,12 @@ function renderHome() {
   api('shop_getconf', {}, function (err, r) {
     var c = document.getElementById('autoConfirm');
     if (c && !err && r) c.checked = !!r.auto_confirm;
+    // 2026-12-15：后台管理改了店名 → 老板端同步（S.name 是 localStorage 里的旧值）
+    if (!err && r && r.name && r.name !== S.name) {
+      S.name = r.name; saveS();
+      var t = document.querySelector('.ab-s');
+      if (t) t.textContent = r.name;
+    }
   });
   document.getElementById('autoConfirm').onchange = function () {
     var el = this;
