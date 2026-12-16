@@ -266,13 +266,43 @@ document.getElementById('zoomQrBtn').onclick = function () {
   var u = document.getElementById('payQrImg').src;
   if (u) location.href = u;
 };
+// 2026-12-15：把付款链接写进剪贴板（navigator.clipboard 优先，textarea+execCommand 兑底）
+function copyLink(t) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () {}, function () { copyLinkFallback(t); });
+      return;
+    }
+  } catch (e) {}
+  copyLinkFallback(t);
+}
+function copyLinkFallback(t) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+}
 // 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
-// （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
+// （支付宝是 https://qr.alipay.com/... 微信是 wxp://...）
+// 2026-12-15 改：点击先自动把链接复制进剪贴板 + 提示已复制；
+// 微信内不再 location.href（会被微信拦成「复制链接到浏览器」页），改用提示去浏览器粘贴
 document.getElementById('payGoBtn').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) { toast('没识别出收款链接，长按二维码识别付款'); return; }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(t)) { location.href = t; return; }
-  toast('二维码内容：' + String(t).slice(0, 30));
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) { toast('二维码内容：' + String(t).slice(0, 30)); return; }
+  copyLink(t);
+  var inWx = /MicroMessenger/i.test(navigator.userAgent || '');
+  if (inWx) {
+    toast('已复制付款链接，打开手机浏览器粘贴就能付款', true);
+    setTimeout(function () { document.getElementById('toast').style.display = 'none'; }, 4500);
+    return;
+  }
+  toast('已复制付款链接');
+  location.href = t;
 };
 document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
 document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX, PAYQR_WX_T); };
