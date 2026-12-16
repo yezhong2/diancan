@@ -34,7 +34,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 .submit{background:#e8611c;border:0;color:#fff;font-size:16px;font-weight:600;padding:12px 26px;border-radius:26px}
 .submit:disabled{background:#555;color:#999}
 .empty{text-align:center;color:#999;padding:40px;font-size:14px}
-.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 24px;border-radius:12px;font-size:15px;display:none;z-index:99;max-width:82%;text-align:center;line-height:1.6}
+.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 24px;border-radius:12px;font-size:15px;display:none;z-index:300;max-width:82%;text-align:center;line-height:1.6}
 .ok{text-align:center;padding:56px 22px}
 .ok .big{font-size:54px}
 .ok h2{font-size:20px;margin:14px 0 8px}
@@ -67,6 +67,11 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
       <div style="font-size:12px;color:#999;line-height:1.7">点下面「点我自动识别付款」→ 出现付款链接，把链接复制到浏览器打开就能付款<br>也可以点一下码放大收款码<br>付完点下面的按钮，老板会收到</div>
       <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
       <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">点我自动识别付款</button>
+      <div id="payLinkBox" style="display:none;margin-top:10px;background:#fff7e9;border:1px solid #ffd9a8;border-radius:10px;padding:10px;text-align:left">
+        <div style="font-size:12px;color:#8a5a1c;line-height:1.7">付款链接（复制后到手机浏览器粘贴打开就能付款）：</div>
+        <div id="payLinkText" style="font-size:12px;color:#333;word-break:break-all;user-select:text;-webkit-user-select:text;line-height:1.6;margin:4px 0"></div>
+        <button id="payLinkCopy" style="width:100%;border:0;border-radius:16px;padding:8px;background:#e8611c;color:#fff;font-size:13px">复制付款链接</button>
+      </div>
       <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
       <button id="backPayBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:10px;padding:6px">换支付宝 / 微信</button>
     </div>
@@ -261,6 +266,7 @@ function showPayQr(title, url, text) {
   document.getElementById('payQrImg').src = url;
   CUR_QR_TEXT = text || '';
   document.getElementById('payGoBtn').style.display = CUR_QR_TEXT ? 'block' : 'none';
+  document.getElementById('payLinkBox').style.display = 'none';
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
@@ -307,12 +313,20 @@ document.getElementById('payGoBtn').onclick = function () {
     if (!/^https?:/i.test(t)) {
       copyLink(t);
       toast('已复制付款链接，打不开就到浏览器粘贴打开', true);
+      document.getElementById('payLinkText').textContent = t;
+      document.getElementById('payLinkBox').style.display = 'block';
       setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
     }
     location.href = t;
     return;
   }
   toast('二维码内容：' + String(t).slice(0, 30));
+};
+document.getElementById('payLinkCopy').onclick = function () {
+  var t = CUR_QR_TEXT || '';
+  if (!t) return;
+  copyLink(t);
+  toast('已复制付款链接，到手机浏览器粘贴打开就能付款');
 };
 document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
 document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX, PAYQR_WX_T); };
