@@ -79,10 +79,6 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
     <button id="laterBtn" style="width:100%;border:0;background:none;color:#999;font-size:13px;margin-top:10px;padding:6px">先不付，吃完再付</button>
   </div>
 </div>
-<div id="qrZoom" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:200;align-items:center;justify-content:center;flex-direction:column" onclick="this.style.display='none'">
-  <img id="qrZoomImg" alt="收款码" style="width:92vw;max-width:540px;height:92vw;max-height:540px;object-fit:contain;background:#fff;border-radius:14px;padding:10px" onclick="event.stopPropagation()">
-  <div style="color:#ddd;font-size:13px;margin-top:14px;line-height:1.8;text-align:center">点空白处关闭</div>
-</div>
 <div class="toast" id="toast"></div>
 <script>
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
@@ -276,17 +272,13 @@ function showPayQr(title, url, text) {
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
-// 2026-12-17：放大收款码改成页面内大图（不跳图片地址）。
-// 为什么不能跳：腾讯云 COS 桶开了强制下载（x-cos-force-download: true），
-// 一跳图片地址浏览器就变成下载 png、看不到大图（小老弟反馈的「打开链接成下载二维码图片」）。
-function openZoom(src) {
-  if (!src) return;
-  document.getElementById('qrZoomImg').src = src;
-  document.getElementById('qrZoom').style.display = 'flex';
-}
-document.getElementById('payQrImg').onclick = function () { openZoom(this.src); };
+// 2026-12-17 07:5x：按小老弟要求**还原** 04:3x 之前的放大行为 ——
+// 点收款码图 /「点我放大收款码」= 直接跳去收款码图片地址（location.href = img.src）。
+// 他之前就是靠这条链接（复制出来去浏览器打开）打开微信支付的；04:3x 改成页面内放大遮罩反而把那一路弄没了。
+document.getElementById('payQrImg').onclick = function () { if (this.src) location.href = this.src; };
 document.getElementById('zoomQrBtn').onclick = function () {
-  openZoom(document.getElementById('payQrImg').src);
+  var u = document.getElementById('payQrImg').src;
+  if (u) location.href = u;
 };
 // 2026-12-17：把付款链接写进剪贴板（navigator.clipboard 优先，textarea + execCommand 兑底）
 function copyLink(t) {
