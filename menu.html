@@ -276,12 +276,42 @@ document.getElementById('payQrImg').onclick = function () { openZoom(this.src); 
 document.getElementById('zoomQrBtn').onclick = function () {
   openZoom(document.getElementById('payQrImg').src);
 };
+// 2026-12-17：把付款链接写进剪贴板（navigator.clipboard 优先，textarea + execCommand 兑底）
+function copyLink(t) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () {}, function () { copyLinkFallback(t); });
+      return;
+    }
+  } catch (e) {}
+  copyLinkFallback(t);
+}
+function copyLinkFallback(t) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+}
 // 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
 // （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
+// 2026-12-17：wxp:// 这种非 http 链接微信/浏览器常不跳（点了没反应）→ 先复制进剪贴板 + 提示，
+// 再照原样 location.href 试一次（原来能跳的环境照旧跳）
 document.getElementById('payGoBtn').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) { toast('没识别出收款链接'); return; }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(t)) { location.href = t; return; }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
+    if (!/^https?:/i.test(t)) {
+      copyLink(t);
+      toast('已复制付款链接，打不开就到浏览器粘贴打开', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+    }
+    location.href = t;
+    return;
+  }
   toast('二维码内容：' + String(t).slice(0, 30));
 };
 document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
