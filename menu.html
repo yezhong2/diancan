@@ -317,6 +317,10 @@ document.getElementById('payGoBtn').onclick = function () {
     document.getElementById('payLinkBox').style.display = 'block';
     toast('已复制付款链接，打不开就到浏览器粘贴打开', true);
     setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+    // 2026-12-17：自制浏览器（App 里的 WebView，有 DianCanBrowser 桥）→ 原生直接调起微信/支付宝付款
+    if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
+      try { DianCanBrowser.openPay(t); return; } catch (e) {}
+    }
     location.href = t;
     return;
   }
