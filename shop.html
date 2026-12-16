@@ -31,8 +31,15 @@ input:focus{border-color:#e8611c}
 .g4b{flex:1;background:#fff;border:0;border-radius:14px;padding:14px 4px;font-size:13px;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.04);display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600}
 .g4b:active{transform:scale(.97)}
 .g4i{font-size:22px;line-height:1}
-.more{margin-top:10px;text-align:left}
-.more summary{font-size:12px;color:#888;cursor:pointer;padding:6px 0;text-align:center;list-style:none}
+.more{margin-top:12px;text-align:left;border:2px solid #e8611c;border-radius:14px;background:#fff8f2;overflow:hidden}
+.more summary{display:block;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(135deg,#e8611c,#ff8a3d);cursor:pointer;padding:15px 12px;text-align:center;list-style:none;letter-spacing:.5px}
+.more summary::-webkit-details-marker{display:none}
+.more summary:after{content:' ▾'}
+.more[open] summary:after{content:' ▴'}
+.more[open]{padding-bottom:12px}
+.more[open] summary{border-bottom:2px solid #e8611c}
+.more[open] .code,.more[open] .row{margin-left:12px;margin-right:12px}
+.more[open] p.muted{margin-left:12px;margin-right:12px}
 .expire{background:#fff3e9;border:1px solid #ffd9b8;border-radius:12px;padding:12px 14px;margin-bottom:12px;color:#c0561a;font-size:14px}
 .cat{border:1px solid #eee;border-radius:10px;padding:10px;margin-bottom:10px}
 .catname{width:100%;border:0;border-bottom:1px solid #eee;font-size:15px;font-weight:600;padding:4px 0 8px;outline:none;margin-bottom:6px}
@@ -10358,8 +10365,7 @@ function renderHome() {
     '<p class="muted" style="font-size:12px">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
     '<button class="btn" id="dlQrBtn">下载二维码</button>' +
     '<button class="btn ghost" id="copyBtn">复制客人链接</button>' +
-    '<button class="btn ghost" id="openGuestBtn" style="display:none">🧪 自制浏览器看客人页</button>' +
-    '<details class="more"><summary>桌号专用码 / 链接 / 打印说明</summary>' +
+    '<details class="more"><summary>📌 桌号专用码 / 链接 / 打印说明</summary>' +
     '<div class="code" id="qrUrl">' + esc(url) + '</div>' +
     '<div class="row" style="margin-top:10px"><div class="lbl">桌号专用码（选填）</div>' +
     '<div style="display:flex;gap:8px"><input type="text" id="tableNo" placeholder="例如 A1 或 3号桌" maxlength="12" style="flex:1"><button class="btn" id="genQrBtn" style="width:auto;margin:0;padding:12px 18px">生成</button></div></div>' +
@@ -10437,14 +10443,6 @@ function renderHome() {
     try { document.execCommand('copy'); toast('链接已复制'); } catch (e) { toast('长按上面的链接复制'); }
     document.body.removeChild(i);
   };
-  // 2026-12-17：自制浏览器入口（只在我们的 App 里有 AndroidApp.openBrowser 桥）
-  if (window.AndroidApp && AndroidApp.openBrowser) {
-    var ogb = document.getElementById('openGuestBtn');
-    if (ogb) {
-      ogb.style.display = 'block';
-      ogb.onclick = function () { AndroidApp.openBrowser(url); };
-    }
-  }
   document.getElementById('adminBtn').onclick = function () {
     location.href = dir + 'admin.html?s=' + S.shop + '&t=' + S.token;
   };
