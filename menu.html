@@ -272,14 +272,17 @@ function showPayQr(title, url, text) {
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
-// 2026-12-17 07:5x：按小老弟要求**还原** 04:3x 之前的放大行为 ——
-// 点收款码图 /「点我放大收款码」= 直接跳去收款码图片地址（location.href = img.src）。
-// 他之前就是靠这条链接（复制出来去浏览器打开）打开微信支付的；04:3x 改成页面内放大遮罩反而把那一路弄没了。
-document.getElementById('payQrImg').onclick = function () { if (this.src) location.href = this.src; };
-document.getElementById('zoomQrBtn').onclick = function () {
-  var u = document.getElementById('payQrImg').src;
-  if (u) location.href = u;
-};
+// 2026-12-17 08:0x：点收款码图 /「点我放大收款码」→ 不再跳图片地址（COS 强制下载，出的只是下载图片链接；FC 桥页也是下载 html）
+// 改成直接显示「付款链接」框：https 桥页链接（GitHub Pages 的 paylink.html，浏览器能直接打开渲染）→ 点按钮拉起微信/支付宝。
+function zoomShowPayLink() {
+  var t = CUR_QR_TEXT || '';
+  if (!t) { toast('没识别出收款链接'); return; }
+  showPayLinkBox(t);
+  toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
+  setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+}
+document.getElementById('payQrImg').onclick = zoomShowPayLink;
+document.getElementById('zoomQrBtn').onclick = zoomShowPayLink;
 // 2026-12-17：把付款链接写进剪贴板（navigator.clipboard 优先，textarea + execCommand 兑底）
 function copyLink(t) {
   try {
@@ -302,8 +305,19 @@ function copyLinkFallback(t) {
 }
 // 2026-12-17：付款链接桥页 —— 复制出去的链接要是 https（手机浏览器地址栏才认它是网址），
 // 打开这一页再点按钮 → 走系统 intent 把 wxp:// / alipays:// 交给微信/支付宝。
-var PAY_BRIDGE_BASE = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run?action=diancan&p=paylink&t=';
+// 2026-12-17 07:5x：桥页改放 GitHub Pages —— 放云函数会被 FC 网关强行加 Content-Disposition: attachment
+// （浏览器一开就下载 .xhtml 文件，小老弟反馈「复制链接是下载 html 文件的链接」）。
+var PAY_BRIDGE_BASE = 'https://yezhong2.github.io/diancan/paylink.html?t=';
 function payBridgeUrl(t) { return PAY_BRIDGE_BASE + encodeURIComponent(t || ''); }
+// 把桥页链接放进「付款链接」框并复制（点我自动识别付款 / 点我放大收款码 都用它）
+function showPayLinkBox(t) {
+  var bl = payBridgeUrl(t);
+  copyLink(bl);
+  var a = document.getElementById('payLinkText');
+  a.href = bl; a.textContent = bl;
+  document.getElementById('payLinkBox').style.display = 'block';
+  return bl;
+}
 // 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
 // （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
 // 2026-12-17：wxp:// 这种非 http 链接微信/浏览器常不跳（点了没反应）→ 先复制进剪贴板 + 提示，
@@ -313,11 +327,7 @@ document.getElementById('payGoBtn').onclick = function () {
   if (!t) { toast('没识别出收款链接'); return; }
   if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
     // 2026-12-17：复制/展示的是 https 桥页链接（原来复制 wxp:// 粘浏览器会被当搜索词丢给百度）
-    var bl = payBridgeUrl(t);
-    copyLink(bl);
-    var a = document.getElementById('payLinkText');
-    a.href = bl; a.textContent = bl;
-    document.getElementById('payLinkBox').style.display = 'block';
+    showPayLinkBox(t);
     // 自制浏览器（App 里的 WebView，有 DianCanBrowser 桥）→ 原生直接调起微信/支付宝付款
     if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
       toast('已复制付款链接', true);
