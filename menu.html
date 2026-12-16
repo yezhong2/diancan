@@ -73,6 +73,10 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
     <button id="laterBtn" style="width:100%;border:0;background:none;color:#999;font-size:13px;margin-top:10px;padding:6px">先不付，吃完再付</button>
   </div>
 </div>
+<div id="qrZoom" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:200;align-items:center;justify-content:center;flex-direction:column" onclick="this.style.display='none'">
+  <img id="qrZoomImg" alt="收款码" style="width:84vw;max-width:440px;height:84vw;max-height:440px;object-fit:contain;background:#fff;border-radius:14px;padding:10px" onclick="event.stopPropagation()">
+  <div style="color:#ddd;font-size:13px;margin-top:14px;line-height:1.8;text-align:center">长按图片识别付款<br>点空白处关闭</div>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
@@ -256,15 +260,23 @@ function showPayQr(title, url, text) {
   document.getElementById('payWay').textContent = title;
   document.getElementById('payQrImg').src = url;
   CUR_QR_TEXT = text || '';
-  document.getElementById('payGoBtn').style.display = CUR_QR_TEXT ? 'block' : 'none';
+  // 2026-12-17：只有浏览器能直接打开的链接（支付宝 https://qr.alipay.com/...）才给「点我自动识别付款」按钮；
+  // 微信的 wxp:// 是微信私有协议，浏览器不认、点了没反应，不显示这个死按钮，靠长按收款码识别
+  document.getElementById('payGoBtn').style.display = /^(https?:\/\/|alipays:)/i.test(CUR_QR_TEXT) ? 'block' : 'none';
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
-// 2026-12-15：单击收款码 / 「点我放大收款码」→ 打开图片大图（微信/支付宝里放大后长按就能识别）
-document.getElementById('payQrImg').onclick = function () { if (this.src) location.href = this.src; };
+// 2026-12-17：放大收款码改成页面内大图（不跳图片地址）。
+// 为什么不能跳：腾讯云 COS 桶开了强制下载（x-cos-force-download: true），
+// 一跳图片地址浏览器就变成下载 png、看不到大图（小老弟反馈的「打开链接成下载二维码图片」）。
+function openZoom(src) {
+  if (!src) return;
+  document.getElementById('qrZoomImg').src = src;
+  document.getElementById('qrZoom').style.display = 'flex';
+}
+document.getElementById('payQrImg').onclick = function () { openZoom(this.src); };
 document.getElementById('zoomQrBtn').onclick = function () {
-  var u = document.getElementById('payQrImg').src;
-  if (u) location.href = u;
+  openZoom(document.getElementById('payQrImg').src);
 };
 // 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
 // （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
