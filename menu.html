@@ -308,6 +308,10 @@ function copyLinkFallback(t) {
     document.body.removeChild(ta);
   } catch (e) {}
 }
+// 2026-12-17：付款链接桥页 —— 复制出去的链接要是 https（手机浏览器地址栏才认它是网址），
+// 打开这一页再点按钮 → 走系统 intent 把 wxp:// / alipays:// 交给微信/支付宝。
+var PAY_BRIDGE_BASE = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run?action=diancan&p=paylink&t=';
+function payBridgeUrl(t) { return PAY_BRIDGE_BASE + encodeURIComponent(t || ''); }
 // 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
 // （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
 // 2026-12-17：wxp:// 这种非 http 链接微信/浏览器常不跳（点了没反应）→ 先复制进剪贴板 + 提示，
@@ -316,10 +320,11 @@ document.getElementById('payGoBtn').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) { toast('没识别出收款链接'); return; }
   if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
-    // 2026-12-17：支付宝、微信都先复制链接 + 把链接显示出来（可点）
-    copyLink(t);
+    // 2026-12-17：复制/展示的是 https 桥页链接（原来复制 wxp:// 粘浏览器会被当搜索词丢给百度）
+    var bl = payBridgeUrl(t);
+    copyLink(bl);
     var a = document.getElementById('payLinkText');
-    a.href = t; a.textContent = t;
+    a.href = bl; a.textContent = bl;
     document.getElementById('payLinkBox').style.display = 'block';
     // 自制浏览器（App 里的 WebView，有 DianCanBrowser 桥）→ 原生直接调起微信/支付宝付款
     if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
@@ -342,7 +347,7 @@ document.getElementById('payGoBtn').onclick = function () {
 document.getElementById('payLinkCopy').onclick = function () {
   var t = CUR_QR_TEXT || '';
   if (!t) return;
-  copyLink(t);
+  copyLink(payBridgeUrl(t));
   if (!openSelfBrowser(t)) return;   // 微信里：openSelfBrowser 已经给了提示
   if (window.DianCanBrowser && window.DianCanBrowser.openPay) return;  // 已经在自制浏览器里 → 已直接拉起付款
   toast('已复制付款链接，正在打开自制浏览器…', true);
@@ -374,12 +379,16 @@ function openSelfBrowser(payText) {
     setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 6000);
     return false;
   }
-  // 手机浏览器：先试 intent://（Chrome 直接拉起 App），没起来再试 diancan:// 深链
+  // 手机浏览器：先试 intent://（Chrome 直接拉起 App），没起来再试 diancan:// 深链，
+  // 再不行就用 https 的 App Links 地址（yezhong2.github.io 验过 assetlinks 的那条）
   var enc = encodeURIComponent(url);
   try { location.href = 'intent://browser?url=' + enc + '#Intent;scheme=diancan;package=com.studio.diancan;end'; } catch (e) {}
   setTimeout(function () {
     try { if (document.visibilityState === 'visible') location.href = 'diancan://browser?url=' + enc; } catch (e) {}
   }, 900);
+  setTimeout(function () {
+    try { if (document.visibilityState === 'visible') location.href = url; } catch (e) {}
+  }, 1800);
   return true;
 }
 document.getElementById('paySelfBrowser').onclick = function () { openSelfBrowser(''); };
