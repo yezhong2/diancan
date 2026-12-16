@@ -139,6 +139,7 @@ function renderPanel() {
     '<button class="btn ghost" id="batchSet" style="width:auto;margin:0;padding:10px 12px;font-size:14px;white-space:nowrap">都设为这个天数</button>' +
     '<button class="btn ghost" id="batchAdd" style="width:auto;margin:0;padding:10px 12px;font-size:14px;white-space:nowrap">都加这个天数</button>' +
     '</div></div>' +
+    '<button class="btn ghost" id="batchContact" style="margin-top:8px">📨 联系勾选的老板（群发一条消息）</button>' +
     '<button class="btn" id="batchDel" style="background:#d33">删掉勾选的</button>' +
     '</div></div>' +
 
@@ -180,6 +181,7 @@ function renderPanel() {
     '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」；「联系」可以直接给他发消息</p>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="muted" style="font-size:12px" id="promoSelInfo">没选</span><span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllPromos()">全选 / 取消全选</span></div>' +
     '<div id="promoList"><p class="muted">加载中…</p></div>' +
+    '<button class="btn ghost" id="batchPromoContact" style="margin-top:8px">📨 联系勾选的推广员（群发一条消息）</button>' +
     '<button class="btn ghost" id="batchPromoDel" style="background:#fdecea;color:#d33;border:0;margin-top:8px">删掉选中的推广员</button></div>' +
     '</div>' +
 
@@ -201,10 +203,12 @@ function renderPanel() {
   document.getElementById('reloadStats').onclick = loadStats;
   document.getElementById('batchChatDel').onclick = batchChatDel;
   document.getElementById('batchPromoDel').onclick = batchPromoDel;
+  document.getElementById('batchPromoContact').onclick = batchContactPromos;
   document.getElementById('reloadChat').onclick = loadChatList;
   document.getElementById('batchAdd').onclick = batchAddDays;
   document.getElementById('batchSet').onclick = batchSetDays;
   document.getElementById('batchDel').onclick = batchDel;
+  document.getElementById('batchContact').onclick = batchContactShops;
   document.getElementById('saveBtn').onclick = save;
   document.getElementById('logoutBtn').onclick = function () {
     if (!confirm('退出后要重新输密码，确定？')) return;
@@ -269,6 +273,28 @@ function batchPromoDel() {
     })();
   });
 }
+// 2026-12-15：批量联系 —— 给勾选的老板/推广员群发一条消息（逐个调 admin_chat_say）
+function batchSay(ids, who) {
+  if (!ids.length) { toast('先在列表里勾选'); return; }
+  askText('给勾选的 ' + ids.length + ' 个' + who + '各发一条消息（最多 500 字）：', '', function (txt) {
+    txt = String(txt || '').trim();
+    if (!txt) { toast('先写点话'); return; }
+    var i = 0, ok = 0, fail = 0;
+    (function next() {
+      if (i >= ids.length) {
+        toast('已发给 ' + ok + ' 个' + who + (fail ? ('，' + fail + ' 个失败') : ''));
+        loadChatList();
+        return;
+      }
+      post({ action: 'diancan', do: 'admin_chat_say', admin: KEY, id: ids[i++], text: txt }, function (err) {
+        if (err) fail++; else ok++;
+        next();
+      });
+    })();
+  });
+}
+function batchContactShops() { batchSay(Object.keys(SHOP_SEL), '老板'); }
+function batchContactPromos() { batchSay(Object.keys(PROMO_SEL), '推广员'); }
 
 // ===== 2026-12-14：数据总览 + 老板管理（删改）=====
 function loadStats() {
