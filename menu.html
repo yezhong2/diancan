@@ -308,7 +308,14 @@ function copyLinkFallback(t) {
 // 2026-12-17 07:5x：桥页改放 GitHub Pages —— 放云函数会被 FC 网关强行加 Content-Disposition: attachment
 // （浏览器一开就下载 .xhtml 文件，小老弟反馈「复制链接是下载 html 文件的链接」）。
 var PAY_BRIDGE_BASE = 'https://yezhong2.github.io/diancan/paylink.html?t=';
-function payBridgeUrl(t) { return PAY_BRIDGE_BASE + encodeURIComponent(t || ''); }
+function payBridgeUrl(t) {
+  var u = PAY_BRIDGE_BASE + encodeURIComponent(t || '');
+  try {
+    var qi = document.getElementById('payQrImg');
+    if (qi && qi.src) u += '&img=' + encodeURIComponent(qi.src);
+  } catch (e) {}
+  return u;
+}
 // 把桥页链接放进「付款链接」框并复制（点我自动识别付款 / 点我放大收款码 都用它）
 function showPayLinkBox(t) {
   var bl = payBridgeUrl(t);
