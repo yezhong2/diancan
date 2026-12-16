@@ -18,6 +18,7 @@ input:focus,textarea:focus{border-color:#e8611c}
 .row{margin-bottom:12px}
 .lbl{font-size:13px;color:#888;margin-bottom:5px}
 .sw{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.scrollbox{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid #f1f1f1;border-radius:10px;padding:0 6px;background:#fff}
 .sw input{width:44px;height:26px}
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 22px;border-radius:12px;font-size:14px;display:none;z-index:99;max-width:84%;text-align:center;line-height:1.7}
 .tag{display:inline-block;background:#fff3e9;color:#e8611c;border-radius:6px;padding:2px 8px;font-size:12px;margin-left:6px}
@@ -132,7 +133,7 @@ function renderPanel() {
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
     '<span class="muted" style="font-size:12px" id="shopSelInfo">没选</span>' +
     '<span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllShops()">全选 / 取消全选</span></div>' +
-    '<div id="shopList"><p class="muted">加载中…</p></div>' +
+    '<div id="shopList" class="scrollbox"><p class="muted">加载中…</p></div>' +
     '<div class="row" style="margin-top:10px"><div class="lbl">统一改天数（先在上面勾选要改的店）</div>' +
     '<div style="display:flex;gap:8px;align-items:center">' +
     '<input type="number" id="batchDays" placeholder="天数，例如 30" style="flex:1">' +
@@ -180,7 +181,7 @@ function renderPanel() {
     '<div id="promoSec">' +
     '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」；「联系」可以直接给他发消息</p>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="muted" style="font-size:12px" id="promoSelInfo">没选</span><span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllPromos()">全选 / 取消全选</span></div>' +
-    '<div id="promoList"><p class="muted">加载中…</p></div>' +
+    '<div id="promoList" class="scrollbox"><p class="muted">加载中…</p></div>' +
     '<button class="btn ghost" id="batchPromoContact" style="margin-top:8px">📨 联系勾选的推广员（群发一条消息）</button>' +
     '<button class="btn ghost" id="batchPromoDel" style="background:#fdecea;color:#d33;border:0;margin-top:8px">删掉选中的推广员</button></div>' +
     '</div>' +
