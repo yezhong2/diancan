@@ -10358,6 +10358,7 @@ function renderHome() {
     '<p class="muted" style="font-size:12px">菜单 <span class="tag" id="menuTag">加载中</span></p>' +
     '<button class="btn" id="dlQrBtn">下载二维码</button>' +
     '<button class="btn ghost" id="copyBtn">复制客人链接</button>' +
+    '<button class="btn ghost" id="openGuestBtn" style="display:none">🧪 自制浏览器看客人页</button>' +
     '<details class="more"><summary>桌号专用码 / 链接 / 打印说明</summary>' +
     '<div class="code" id="qrUrl">' + esc(url) + '</div>' +
     '<div class="row" style="margin-top:10px"><div class="lbl">桌号专用码（选填）</div>' +
@@ -10436,6 +10437,14 @@ function renderHome() {
     try { document.execCommand('copy'); toast('链接已复制'); } catch (e) { toast('长按上面的链接复制'); }
     document.body.removeChild(i);
   };
+  // 2026-12-17：自制浏览器入口（只在我们的 App 里有 AndroidApp.openBrowser 桥）
+  if (window.AndroidApp && AndroidApp.openBrowser) {
+    var ogb = document.getElementById('openGuestBtn');
+    if (ogb) {
+      ogb.style.display = 'block';
+      ogb.onclick = function () { AndroidApp.openBrowser(url); };
+    }
+  }
   document.getElementById('adminBtn').onclick = function () {
     location.href = dir + 'admin.html?s=' + S.shop + '&t=' + S.token;
   };
