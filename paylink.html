@@ -40,7 +40,7 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
   <a id="go" class="big" href="#">点我打开付款</a>
   <div id="wxbox" style="display:none">
     <img id="qr" alt="微信收款码" src="">
-    <p class="wxtip">最方便：长按上面收款码 → 点「识别图中二维码」→ 直接付款</p>
+    <p id="wxtip" class="wxtip">最方便：长按上面收款码 → 点「识别图中二维码」→ 直接付款</p>
     <p style="color:#e8611c;font-weight:600">微信不让网页直接跳付款页，照这两步走：</p>
     <ol>
       <li>长按上面收款码 → 保存图片（或点下面「保存收款码」）</li>
@@ -94,14 +94,19 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
     return;
   }
   if (isWxp) {
-    // 2026-12-17 下午：微信付款页照支付宝页来 —— 保留大橙按钮「点我打开付款」；wxp:// 系统没 App 接 → 按钮打开微信扫一扫
+    // 2026-12-17 晚：浏览器里点 weixin://dl/scan 会显示「无法访问」（浏览器不认这种链接）
+    // → 按钮改成「保存收款码」不再跳转；照页面 2 步走：保存收款码 → 微信扫一扫 → 相册选图
     document.getElementById('ttl').textContent = '微信付款';
-    go.href = 'weixin://dl/scan';
     if (img) {
       document.getElementById('qr').src = img;
       document.getElementById('saveBtn').href = img;
       document.getElementById('wxbox').style.display = 'block';
-      document.getElementById('sub').textContent = '点下面的按钮打开微信扫一扫 → 点「相册」选下面收款码 → 直接付款';
+      document.getElementById('sub').textContent = '照这 2 步走：点下面「保存收款码」→ 打开微信扫一扫 → 点「相册」选这张图 → 直接付款';
+      document.getElementById('go').textContent = '保存收款码';
+      go.href = img;
+      document.getElementById('wxtip').textContent = '长按上面收款码 → 保存图片 → 打开微信 扫一扫 → 相册选这张图 → 直接付款';
+      document.getElementById('wxScanBtn').style.display = 'none';
+      document.getElementById('wxBtn').style.display = 'none';
     } else {
       document.getElementById('go').style.display = 'none';
       document.getElementById('sub').textContent = '这个链接在浏览器里打不开微信付款（微信的限制）';
