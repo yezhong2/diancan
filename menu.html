@@ -262,7 +262,8 @@ function showPayQr(title, url, text) {
   document.getElementById('payWay').textContent = title;
   document.getElementById('payQrImg').src = url;
   CUR_QR_TEXT = text || '';
-  document.getElementById('payGoBtn').style.display = CUR_QR_TEXT ? 'block' : 'none';
+  // 2026-12-17 晚：只要收款码图在就显示「点我自动识别付款」按钮（文本没解出来时点了教他长按，不再直接把按钮藏没）
+  document.getElementById('payGoBtn').style.display = (CUR_QR_TEXT || url) ? 'block' : 'none';
   document.getElementById('payLinkBox').style.display = 'none';
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
@@ -271,7 +272,7 @@ function showPayQr(title, url, text) {
 // 改成直接显示「付款链接」框：https 桥页链接（GitHub Pages 的 paylink.html，浏览器能直接打开渲染）→ 点按钮拉起微信/支付宝。
 function zoomShowPayLink() {
   var t = CUR_QR_TEXT || '';
-  if (!t) { toast('没识别出收款链接'); return; }
+  if (!t) { toast('这个收款码没识别出链接：直接长按上面的收款码 → 点「识别图中二维码」→ 直接到付款界面', true); setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 7000); return; }
   showPayLinkBox(t);
   toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
   setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
@@ -326,7 +327,12 @@ function showPayLinkBox(t) {
 // 再照原样 location.href 试一次（原来能跳的环境照旧跳）
 document.getElementById('payGoBtn').onclick = function () {
   var t = CUR_QR_TEXT || '';
-  if (!t) { toast('没识别出收款链接'); return; }
+  if (!t) {
+    // 2026-12-17 晚：微信商家收款码 jsQR 解不出文本（上传时没存到 payqr_wechat_text）→ 别傻眼，直接教长按识别
+    toast('这个收款码没识别出链接：直接长按上面的收款码 → 点「识别图中二维码」→ 直接到付款界面', true);
+    setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 7000);
+    return;
+  }
   if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
     // 2026-12-17：复制/展示的是 https 桥页链接（GitHub Pages 的 paylink.html，浏览器能正常打开渲染）
     showPayLinkBox(t);
