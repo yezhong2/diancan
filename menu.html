@@ -283,18 +283,6 @@ function zoomShowPayLink() {
 }
 document.getElementById('payQrImg').onclick = zoomShowPayLink;
 document.getElementById('zoomQrBtn').onclick = zoomShowPayLink;
-// 2026-12-17：长按收款码 = 和点「点我自动识别付款」一样的效果（显示并复制付款链接框）
-(function () {
-  var qi = document.getElementById('payQrImg');
-  if (!qi) return;
-  var tmr = null;
-  function cancel() { if (tmr) { clearTimeout(tmr); tmr = null; } }
-  qi.addEventListener('touchstart', function () { cancel(); tmr = setTimeout(function () { tmr = null; zoomShowPayLink(); }, 550); }, {passive: true});
-  qi.addEventListener('touchend', cancel, {passive: true});
-  qi.addEventListener('touchmove', cancel, {passive: true});
-  qi.addEventListener('touchcancel', cancel, {passive: true});
-  qi.addEventListener('contextmenu', function (e) { e.preventDefault(); zoomShowPayLink(); });
-})();
 // 2026-12-17：把付款链接写进剪贴板（navigator.clipboard 优先，textarea + execCommand 兑底）
 function copyLink(t) {
   try {
@@ -353,8 +341,17 @@ document.getElementById('payGoBtn').onclick = function () {
       setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
       try { DianCanBrowser.openPay(t); return; } catch (e) {}
     }
-    // 微信里：跳不了 wxp:// 也跳不了自制浏览器（都被微信拦）→ 只给链接，复制去手机浏览器打开
+    // 微信里：wxp:// 微信会拦、自制浏览器也打不开 → 2026-12-17 改走微信自己的「扫一扫」：
+    // 微信内置浏览器的 URL 处理器认 weixin://dl/scan（微信 8.0.81 dex 里写死的一条
+    // weixin:// 白名单）→ 打开微信扫一扫；进扫一扫后点右下角「相册」选收款码图片，
+    // 微信识别收款码后直接到付款界面（和长按识别图中二维码同一条微信内部支付结果页）。
     if (IS_WECHAT) {
+      if (/^wxp:/i.test(t)) {
+        toast('正在打开微信扫一扫：点右下角「相册」选收款码图片，就直接到付款界面了', true);
+        setTimeout(function () { location.href = 'weixin://dl/scan'; }, 350);
+        setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 9000);
+        return;
+      }
       toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
       setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
       return;
