@@ -67,9 +67,8 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
       <div id="payHint2" style="font-size:12px;color:#999;line-height:1.7">点下面「点我自动识别付款」→ 出现付款链接，把链接复制到浏览器打开就能付款<br>也可以点一下码放大收款码<br>付完点下面的按钮，老板会收到</div>
       <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
       <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">点我自动识别付款</button>
-      <button id="paySelfBrowser" style="display:none;width:100%;border:1px solid #e8611c;border-radius:24px;padding:12px;margin-top:8px;background:#fff;color:#e8611c;font-size:15px;font-weight:600">打开自制浏览器</button>
       <div id="payLinkBox" style="display:none;margin-top:10px;background:#fff7e9;border:1px solid #ffd9a8;border-radius:10px;padding:10px;text-align:left">
-        <div style="font-size:12px;color:#8a5a1c;line-height:1.7">付款链接（点下面蓝字打开，或复制到手机浏览器地址栏打开）：</div>
+        <div style="font-size:12px;color:#8a5a1c;line-height:1.7">第 1 步：点下面蓝色链接 → 打开后照页面提示操作，到浏览器里付款：</div>
         <a id="payLinkText" href="#" style="display:block;font-size:12px;color:#1677ff;text-decoration:underline;word-break:break-all;line-height:1.6;margin:4px 0"></a>
         <button id="payLinkCopy" style="width:100%;border:0;border-radius:16px;padding:8px;background:#e8611c;color:#fff;font-size:13px">复制付款链接</button>
       </div>
@@ -264,10 +263,6 @@ function showPayQr(title, url, text) {
   document.getElementById('payQrImg').src = url;
   CUR_QR_TEXT = text || '';
   document.getElementById('payGoBtn').style.display = CUR_QR_TEXT ? 'block' : 'none';
-  // 2026-12-17：只在「不在自制浏览器里」时显示「打开自制浏览器」按钮（在里面就没必要了）
-  var inSelfBrowser = !!(window.DianCanBrowser && window.DianCanBrowser.openPay);
-  document.getElementById('paySelfBrowser').style.display =
-    (CUR_QR_TEXT && !inSelfBrowser) ? 'block' : 'none';
   document.getElementById('payLinkBox').style.display = 'none';
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
@@ -341,19 +336,11 @@ document.getElementById('payGoBtn').onclick = function () {
       setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
       try { DianCanBrowser.openPay(t); return; } catch (e) {}
     }
-    // 微信里：wxp:// 微信会拦、自制浏览器也打不开 → 2026-12-17 改走微信自己的「扫一扫」：
-    // 微信内置浏览器的 URL 处理器认 weixin://dl/scan（微信 8.0.81 dex 里写死的一条
-    // weixin:// 白名单）→ 打开微信扫一扫；进扫一扫后点右下角「相册」选收款码图片，
-    // 微信识别收款码后直接到付款界面（和长按识别图中二维码同一条微信内部支付结果页）。
+    // 2026-12-17 下午：微信里不自动跳扫一扫了 —— 小老弟定的流程：
+    // 点按钮 → 出现蓝色链接 → 点它进桥页 → 桥页醒目提示「右上角 ··· → 在浏览器打开」→ 浏览器里点付款
     if (IS_WECHAT) {
-      if (/^wxp:/i.test(t)) {
-        toast('正在打开微信扫一扫：点「相册」选收款码图片，就直接到付款界面了', true);
-        setTimeout(function () { location.href = 'weixin://dl/scan'; }, 350);
-        setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 9000);
-        return;
-      }
-      toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
-      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+      toast('点下面蓝色链接，打开后照页面上的提示走（右上角 ··· → 在浏览器打开）', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 6500);
       return;
     }
     // 手机浏览器 → 自动尝试打开自制浏览器（带 autopay：进去自动拉起付款）
@@ -380,7 +367,7 @@ var IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent || '');
 // 2026-12-17：微信里「点我自动识别付款」改成自动打开微信扫一扫（相册选收款码图）→ 这一行提示文案跟着换
 if (IS_WECHAT) {
   var ph2 = document.getElementById('payHint2');
-  if (ph2) ph2.innerHTML = '点「点我自动识别付款」会自动打开微信扫一扫：点里面的「相册」选收款码图片，就直接到付款界面<br>相册里没有这张图：先长按上面的收款码 → 保存图片<br>付完点下面的按钮，老板会收到';
+  if (ph2) ph2.innerHTML = '最方便：长按上面的收款码 → 点「识别图中二维码」→ 直接到付款界面<br>或者点「点我自动识别付款」→ 点蓝色链接 → 照页面提示到浏览器里付款<br>付完点下面的按钮，老板会收到';
 }
 function menuUrlForSelfBrowser() {
   var u = 'https://yezhong2.github.io/diancan/menu.html?s=' + encodeURIComponent(SHOP || '');
@@ -417,7 +404,6 @@ function openSelfBrowser(payText) {
   }, 1800);
   return true;
 }
-document.getElementById('paySelfBrowser').onclick = function () { openSelfBrowser(''); };
 document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
 document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX, PAYQR_WX_T); };
 document.getElementById('backPayBtn').onclick = function () {
