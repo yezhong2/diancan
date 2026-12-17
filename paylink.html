@@ -11,7 +11,7 @@ h1{font-size:19px;margin-bottom:6px}
 p{color:#888;font-size:13px;line-height:1.8}
 .big{display:block;margin:16px 0 10px;background:#e8611c;color:#fff;border-radius:24px;padding:15px;font-size:17px;font-weight:700;text-decoration:none}
 .ghost{display:block;margin:10px 0 4px;border:1.5px solid #e8611c;color:#e8611c;border-radius:24px;padding:12px;font-size:15px;font-weight:600;text-decoration:none}
-#qr,#qr2{display:block;width:78vw;max-width:300px;margin:10px auto 6px;border-radius:12px;border:1px solid #eee}
+#qr{display:block;width:78vw;max-width:300px;margin:10px auto 6px;border-radius:12px;border:1px solid #eee}
 ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;padding-left:20px}
 .wxref{background:#fff7e9;border:2px solid #e8611c;border-radius:14px;padding:14px 12px;margin-bottom:4px;text-align:left}
 .wxtitle{font-size:17px;font-weight:800;color:#e8611c;margin-bottom:6px;text-align:center}
@@ -38,12 +38,9 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
     </div>
   </div>
   <a id="go" class="big" href="#">点我打开付款</a>
-  <div id="wxqrbox" style="display:none">
-    <p class="wxtip">不想切浏览器？长按下面二维码 → 点「识别图中二维码」→ 直接付款</p>
-    <img id="qr2" alt="微信收款码" src="">
-  </div>
   <div id="wxbox" style="display:none">
     <img id="qr" alt="微信收款码" src="">
+    <p class="wxtip">最方便：长按上面收款码 → 点「识别图中二维码」→ 直接付款</p>
     <p style="color:#e8611c;font-weight:600">微信不让网页直接跳付款页，照这两步走：</p>
     <ol>
       <li>长按上面收款码 → 保存图片（或点下面「保存收款码」）</li>
@@ -84,8 +81,9 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
       toast('要先点右上角「···」→「在浏览器打开」，到浏览器里点这个按钮才有用');
     };
     if (isWxp && img) {
-      document.getElementById('qr2').src = img;
-      document.getElementById('wxqrbox').style.display = 'block';
+      document.getElementById('qr').src = img;
+      document.getElementById('saveBtn').href = img;
+      document.getElementById('wxbox').style.display = 'block';
     }
     return;
   }
