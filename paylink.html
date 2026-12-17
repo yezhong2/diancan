@@ -62,27 +62,15 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
   var toastEl = document.getElementById('toast');
   var tt = null;
   function toast(s) { toastEl.textContent = s; toastEl.style.display = 'block'; if (tt) clearTimeout(tt); tt = setTimeout(function () { toastEl.style.display = 'none'; }, 4000); }
-  if (!t) {
-    // 2026-12-17 下午：点「付款」进桥页时收款码文本可能没解出来（微信商家码）→ 用图兜底：展示码 + 长按识别指引
-    if (img) {
-      document.getElementById('ttl').textContent = '扫码付款';
-      document.getElementById('sub').textContent = '长按下面收款码 → 点「识别图中二维码」→ 直接付款';
-      document.getElementById('go').style.display = 'none';
-      document.getElementById('hint').style.display = 'none';
-      document.getElementById('qr').src = img;
-      document.getElementById('saveBtn').href = img;
-      document.getElementById('wxbox').style.display = 'block';
-      return;
-    }
-    document.getElementById('ttl').textContent = '链接不完整'; return;
-  }
+  if (!t && !img) { document.getElementById('ttl').textContent = '链接不完整'; return; }
   go.href = t;
   var isAli = /qr\.alipay\.com|alipays?[:]/i.test(t);
-  var isWxp = /^wxp:|^weixin:/i.test(t);
+  // 2026-12-17 下午：微信商家收款码文本可能没解出来（t 空、只有图）→ 也按微信付款走，页面和支付宝同一套
+  var isWxp = /^wxp:|^weixin:/i.test(t) || (!t && !!img);
 
   if (isWx) {
     // 2026-12-17 下午：微信里 wxp:// 和支付宝链接都会被微信拦 → 醒目 3 步指引客人自己点到「在浏览器打开」
-    document.getElementById('ttl').textContent = isAli ? '支付宝付款' : '微信付款';
+    document.getElementById('ttl').textContent = isAli ? '支付宝付款' : (isWxp ? '微信付款' : '扫码付款');
     document.getElementById('sub').textContent = '在微信里点付款按钮没反应：先点右上角 ··· → 在浏览器打开，再回来点';
     document.getElementById('hint').style.display = 'none';
     document.getElementById('wxguide').style.display = 'block';
@@ -106,16 +94,16 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
     return;
   }
   if (isWxp) {
-    // 系统浏览器里 wxp:// 没 App 接（微信没注册这个 scheme）→ 收码 + 两步引导
+    // 2026-12-17 下午：微信付款页照支付宝页来 —— 保留大橙按钮「点我打开付款」；wxp:// 系统没 App 接 → 按钮打开微信扫一扫
     document.getElementById('ttl').textContent = '微信付款';
-    document.getElementById('go').style.display = 'none';
-    document.getElementById('hint').style.display = 'none';
+    go.href = 'weixin://dl/scan';
     if (img) {
       document.getElementById('qr').src = img;
       document.getElementById('saveBtn').href = img;
       document.getElementById('wxbox').style.display = 'block';
-      document.getElementById('sub').textContent = '微信收款码在下面，按下面两步付款';
+      document.getElementById('sub').textContent = '点下面的按钮打开微信扫一扫 → 点「相册」选下面收款码 → 直接付款';
     } else {
+      document.getElementById('go').style.display = 'none';
       document.getElementById('sub').textContent = '这个链接在浏览器里打不开微信付款（微信的限制）';
     }
   }
