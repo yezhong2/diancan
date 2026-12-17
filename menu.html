@@ -34,7 +34,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 .submit{background:#e8611c;border:0;color:#fff;font-size:16px;font-weight:600;padding:12px 26px;border-radius:26px}
 .submit:disabled{background:#555;color:#999}
 .empty{text-align:center;color:#999;padding:40px;font-size:14px}
-.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 24px;border-radius:12px;font-size:15px;display:none;z-index:99;max-width:82%;text-align:center;line-height:1.6}
+.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.86);color:#fff;padding:16px 24px;border-radius:12px;font-size:15px;display:none;z-index:300;max-width:82%;text-align:center;line-height:1.6}
 .ok{text-align:center;padding:56px 22px}
 .ok .big{font-size:54px}
 .ok h2{font-size:20px;margin:14px 0 8px}
@@ -54,11 +54,28 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 </div>
 <div id="payLayer" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.62);z-index:100;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:18px;padding:22px 20px 18px;max-width:330px;width:86%;text-align:center">
-    <div style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
-    <div id="payAmt" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
-    <img id="payQrImg" alt="收款码" style="width:210px;height:210px;object-fit:contain;margin:8px auto;display:block;border-radius:10px">
-    <div style="font-size:12px;color:#999;line-height:1.7">长按上面的码识别付款<br>付完点下面的按钮，老板会收到</div>
-    <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
+    <div id="payStep1" style="display:none">
+      <div style="font-size:17px;font-weight:600;color:#222">选择支付方式</div>
+      <div id="payAmt" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 10px">￥0</div>
+      <button id="payAliBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:6px;background:#1677ff;color:#fff;font-size:16px;font-weight:600">支付宝付款</button>
+      <button id="payWxBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#07c160;color:#fff;font-size:16px;font-weight:600">微信付款</button>
+    </div>
+    <div id="payStep2" style="display:none">
+      <div id="payWay" style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
+      <div id="payAmt2" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
+      <img id="payQrImg" alt="收款码" style="width:250px;height:250px;max-width:72vw;max-height:72vw;object-fit:contain;margin:6px auto 4px;display:block;border-radius:10px;cursor:pointer">
+      <div style="font-size:12px;color:#999;line-height:1.7">点下面「点我自动识别付款」→ 出现付款链接，把链接复制到浏览器打开就能付款<br>也可以点一下码放大收款码<br>付完点下面的按钮，老板会收到</div>
+      <button id="zoomQrBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:6px;padding:6px">点我放大收款码</button>
+      <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">点我自动识别付款</button>
+      <button id="paySelfBrowser" style="display:none;width:100%;border:1px solid #e8611c;border-radius:24px;padding:12px;margin-top:8px;background:#fff;color:#e8611c;font-size:15px;font-weight:600">打开自制浏览器</button>
+      <div id="payLinkBox" style="display:none;margin-top:10px;background:#fff7e9;border:1px solid #ffd9a8;border-radius:10px;padding:10px;text-align:left">
+        <div style="font-size:12px;color:#8a5a1c;line-height:1.7">付款链接（点下面蓝字打开，或复制到手机浏览器地址栏打开）：</div>
+        <a id="payLinkText" href="#" style="display:block;font-size:12px;color:#1677ff;text-decoration:underline;word-break:break-all;line-height:1.6;margin:4px 0"></a>
+        <button id="payLinkCopy" style="width:100%;border:0;border-radius:16px;padding:8px;background:#e8611c;color:#fff;font-size:13px">复制付款链接</button>
+      </div>
+      <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
+      <button id="backPayBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:10px;padding:6px">换支付宝 / 微信</button>
+    </div>
     <button id="laterBtn" style="width:100%;border:0;background:none;color:#999;font-size:13px;margin-top:10px;padding:6px">先不付，吃完再付</button>
   </div>
 </div>
@@ -67,6 +84,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
 var API = 'https://studio-proxy-fqnkglmqva.cn-hangzhou.fcapp.run';
 var SHOP = (new URLSearchParams(location.search)).get('s') || '';
 var TABLE = (new URLSearchParams(location.search)).get('t') || '';
+var AUTOPAY = (new URLSearchParams(location.search)).get('autopay') || '';
 var DATA = null, cart = {};
 
 function api(do_, body, cb) {
@@ -166,6 +184,14 @@ function sum() {
 }
 
 var PAYQR = '';
+var PAYQR_ALI = '';
+var PAYQR_WX = '';
+var PAYQR_ALI_T = '';
+var PAYQR_WX_T = '';
+var PAYQR_T = '';
+var CUR_QR_TEXT = '';
+var MYHEAD = 0;
+var MYGID = '';
 var pendingItems = null;
 
 function collectItems() {
@@ -183,12 +209,16 @@ function submitOrder(items, paid) {
   var btn = document.getElementById('submit');
   btn.disabled = true; btn.textContent = '提交中…';
   document.getElementById('payLayer').style.display = 'none';
-  api('order_add', { items: items, table: document.getElementById('table').value || '', paid: paid }, function (err, r) {
+  // 2026-12-15：带上「人头号」（auto_head 模式），订单能对上老板设的桌号
+  var tblNow = (document.getElementById('table').value || '').trim();
+  if (MYHEAD && MYGID && tblNow) api('guest_settable', { gid: MYGID, table: tblNow }, function () {});
+  api('order_add', { items: items, table: document.getElementById('table').value || '', paid: paid, head: MYHEAD || 0 }, function (err, r) {
     btn.disabled = false; btn.textContent = '去下单';
     if (err) { toast(err); return; }
     document.getElementById('cartbar').style.display = 'none';
     document.getElementById('menu').innerHTML =
       '<div class="ok"><div class="big">✅</div><h2>下单成功</h2>' +
+      (MYHEAD ? '<p style="font-size:18px;font-weight:700;color:#e8611c;margin-bottom:6px">你的号：' + MYHEAD + ' 号</p>' : '') +
       '<p>订单号 ' + r.id + '<br>合计 ￥' + r.total + '<br>' +
       (paid ? '<b style="color:#e8611c">已通知老板收款，等老板确认</b><br>' : '吃完记得扫码付款<br>') +
       '<br>把订单号或桌号告诉老板就行</p>' +
@@ -199,7 +229,8 @@ function submitOrder(items, paid) {
 document.getElementById('submit').onclick = function () {
   var items = collectItems();
   if (!items.length) return;
-  if (PAYQR) {
+  // 2026-12-15：收款码分支付宝/微信两个（老板分别传）—— 都有就先选支付方式，只有一个直接显示
+  if (PAYQR || PAYQR_ALI || PAYQR_WX) {
     pendingItems = items;
     var m = 0;
     items.forEach(function (it) {
@@ -211,12 +242,189 @@ document.getElementById('submit').onclick = function () {
       });
       if (g) m += g.price * it.qty;
     });
-    document.getElementById('payAmt').textContent = '￥' + m.toFixed(0);
-    document.getElementById('payQrImg').src = PAYQR;
+    var amt = '￥' + m.toFixed(0);
+    document.getElementById('payAmt').textContent = amt;
+    document.getElementById('payAmt2').textContent = amt;
+    if (PAYQR_ALI && PAYQR_WX) {
+      document.getElementById('payStep1').style.display = 'block';
+      document.getElementById('payStep2').style.display = 'none';
+    } else {
+      showPayQr(PAYQR_ALI ? '支付宝付款' : (PAYQR_WX ? '微信付款' : '扫码付款'),
+                PAYQR_ALI || PAYQR_WX || PAYQR,
+                PAYQR_ALI ? PAYQR_ALI_T : (PAYQR_WX ? PAYQR_WX_T : PAYQR_T));
+    }
     document.getElementById('payLayer').style.display = 'flex';
     return;
   }
   submitOrder(items, false);
+};
+
+function showPayQr(title, url, text) {
+  document.getElementById('payWay').textContent = title;
+  document.getElementById('payQrImg').src = url;
+  CUR_QR_TEXT = text || '';
+  document.getElementById('payGoBtn').style.display = CUR_QR_TEXT ? 'block' : 'none';
+  // 2026-12-17：只在「不在自制浏览器里」时显示「打开自制浏览器」按钮（在里面就没必要了）
+  var inSelfBrowser = !!(window.DianCanBrowser && window.DianCanBrowser.openPay);
+  document.getElementById('paySelfBrowser').style.display =
+    (CUR_QR_TEXT && !inSelfBrowser) ? 'block' : 'none';
+  document.getElementById('payLinkBox').style.display = 'none';
+  document.getElementById('payStep1').style.display = 'none';
+  document.getElementById('payStep2').style.display = 'block';
+}
+// 2026-12-17 08:0x：点收款码图 /「点我放大收款码」→ 不再跳图片地址（COS 强制下载，出的只是下载图片链接；FC 桥页也是下载 html）
+// 改成直接显示「付款链接」框：https 桥页链接（GitHub Pages 的 paylink.html，浏览器能直接打开渲染）→ 点按钮拉起微信/支付宝。
+function zoomShowPayLink() {
+  var t = CUR_QR_TEXT || '';
+  if (!t) { toast('没识别出收款链接'); return; }
+  showPayLinkBox(t);
+  toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
+  setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+}
+document.getElementById('payQrImg').onclick = zoomShowPayLink;
+document.getElementById('zoomQrBtn').onclick = zoomShowPayLink;
+// 2026-12-17：长按收款码 = 和点「点我自动识别付款」一样的效果（显示并复制付款链接框）
+(function () {
+  var qi = document.getElementById('payQrImg');
+  if (!qi) return;
+  var tmr = null;
+  function cancel() { if (tmr) { clearTimeout(tmr); tmr = null; } }
+  qi.addEventListener('touchstart', function () { cancel(); tmr = setTimeout(function () { tmr = null; zoomShowPayLink(); }, 550); }, {passive: true});
+  qi.addEventListener('touchend', cancel, {passive: true});
+  qi.addEventListener('touchmove', cancel, {passive: true});
+  qi.addEventListener('touchcancel', cancel, {passive: true});
+  qi.addEventListener('contextmenu', function (e) { e.preventDefault(); zoomShowPayLink(); });
+})();
+// 2026-12-17：把付款链接写进剪贴板（navigator.clipboard 优先，textarea + execCommand 兑底）
+function copyLink(t) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () {}, function () { copyLinkFallback(t); });
+      return;
+    }
+  } catch (e) {}
+  copyLinkFallback(t);
+}
+function copyLinkFallback(t) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+}
+// 2026-12-17：付款链接桥页 —— 复制出去的链接要是 https（手机浏览器地址栏才认它是网址），
+// 打开这一页再点按钮 → 走系统 intent 把 wxp:// / alipays:// 交给微信/支付宝。
+// 2026-12-17 07:5x：桥页改放 GitHub Pages —— 放云函数会被 FC 网关强行加 Content-Disposition: attachment
+// （浏览器一开就下载 .xhtml 文件，小老弟反馈「复制链接是下载 html 文件的链接」）。
+var PAY_BRIDGE_BASE = 'https://yezhong2.github.io/diancan/paylink.html?t=';
+function payBridgeUrl(t) {
+  var u = PAY_BRIDGE_BASE + encodeURIComponent(t || '');
+  try {
+    var qi = document.getElementById('payQrImg');
+    if (qi && qi.src) u += '&img=' + encodeURIComponent(qi.src);
+  } catch (e) {}
+  return u;
+}
+// 把桥页链接放进「付款链接」框并复制（点我自动识别付款 / 点我放大收款码 都用它）
+function showPayLinkBox(t) {
+  var bl = payBridgeUrl(t);
+  copyLink(bl);
+  var a = document.getElementById('payLinkText');
+  a.href = bl; a.textContent = bl;
+  document.getElementById('payLinkBox').style.display = 'block';
+  return bl;
+}
+// 2026-12-15：一键识别付款 —— 老板上传时已经用 jsQR 把收款码文本解出来了
+// （支付宝是 https://qr.alipay.com/... 微信是 wxp://...），这里直接跳过去
+// 2026-12-17：wxp:// 这种非 http 链接微信/浏览器常不跳（点了没反应）→ 先复制进剪贴板 + 提示，
+// 再照原样 location.href 试一次（原来能跳的环境照旧跳）
+document.getElementById('payGoBtn').onclick = function () {
+  var t = CUR_QR_TEXT || '';
+  if (!t) { toast('没识别出收款链接'); return; }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
+    // 2026-12-17：复制/展示的是 https 桥页链接（GitHub Pages 的 paylink.html，浏览器能正常打开渲染）
+    showPayLinkBox(t);
+    // 自制浏览器（App 里的 WebView，有 DianCanBrowser 桥）→ 原生直接调起微信/支付宝付款
+    if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
+      toast('已复制付款链接', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+      try { DianCanBrowser.openPay(t); return; } catch (e) {}
+    }
+    // 微信里：跳不了 wxp:// 也跳不了自制浏览器（都被微信拦）→ 只给链接，复制去手机浏览器打开
+    if (IS_WECHAT) {
+      toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+      return;
+    }
+    // 手机浏览器 → 自动尝试打开自制浏览器（带 autopay：进去自动拉起付款）
+    if (openSelfBrowser(t)) {
+      toast('已复制付款链接，正在打开自制浏览器…', true);
+      setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+      return;
+    }
+    location.href = t;
+    return;
+  }
+  toast('二维码内容：' + String(t).slice(0, 30));
+};
+document.getElementById('payLinkCopy').onclick = function () {
+  var t = CUR_QR_TEXT || '';
+  if (!t) return;
+  copyLink(payBridgeUrl(t));
+  toast('已复制付款链接，粘到手机浏览器打开就能付款', true);
+  setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 4500);
+};
+// 2026-12-17：普通浏览器/微信里「点我自动识别付款」跳不了 wxp:// —— 用自制浏览器
+// （BrowserActivity，有 DianCanBrowser 桥，原生 startActivity 交给系统）来付款。
+var IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent || '');
+function menuUrlForSelfBrowser() {
+  var u = 'https://yezhong2.github.io/diancan/menu.html?s=' + encodeURIComponent(SHOP || '');
+  if (TABLE) u += '&t=' + encodeURIComponent(TABLE);
+  return u;
+}
+// 打开自制浏览器；payText 非空就把付款链接带上（&autopay=… 进去自动拉起微信/支付宝付款）
+function openSelfBrowser(payText) {
+  // 已经在自制浏览器里 → 直接原生拉起付款
+  if (window.DianCanBrowser && window.DianCanBrowser.openPay) {
+    if (payText) { try { DianCanBrowser.openPay(payText); } catch (e) {} }
+    return true;
+  }
+  var url = menuUrlForSelfBrowser();
+  if (payText) url += '&autopay=' + encodeURIComponent(payText);
+  // App 里（老板端 WebView 有 AndroidApp 桥）→ 原生直接开 BrowserActivity
+  if (window.AndroidApp && window.AndroidApp.openBrowser) {
+    try { window.AndroidApp.openBrowser(url); return true; } catch (e) {}
+  }
+  if (IS_WECHAT) {
+    toast('微信里打不开自制浏览器：点右上角 ··· →「在浏览器打开」再点这个按钮；或者用手机自带的相机扫点餐码', true);
+    setTimeout(function () { var el = document.getElementById('toast'); if (el) el.style.display = 'none'; }, 6000);
+    return false;
+  }
+  // 手机浏览器：先试 intent://（Chrome 直接拉起 App），没起来再试 diancan:// 深链，
+  // 再不行就用 https 的 App Links 地址（yezhong2.github.io 验过 assetlinks 的那条）
+  var enc = encodeURIComponent(url);
+  try { location.href = 'intent://browser?url=' + enc + '#Intent;scheme=diancan;package=com.studio.diancan;end'; } catch (e) {}
+  setTimeout(function () {
+    try { if (document.visibilityState === 'visible') location.href = 'diancan://browser?url=' + enc; } catch (e) {}
+  }, 900);
+  setTimeout(function () {
+    try { if (document.visibilityState === 'visible') location.href = url; } catch (e) {}
+  }, 1800);
+  return true;
+}
+document.getElementById('paySelfBrowser').onclick = function () { openSelfBrowser(''); };
+document.getElementById('payAliBtn').onclick = function () { showPayQr('支付宝付款', PAYQR_ALI, PAYQR_ALI_T); };
+document.getElementById('payWxBtn').onclick = function () { showPayQr('微信付款', PAYQR_WX, PAYQR_WX_T); };
+document.getElementById('backPayBtn').onclick = function () {
+  if (PAYQR_ALI && PAYQR_WX) {
+    document.getElementById('payStep1').style.display = 'block';
+    document.getElementById('payStep2').style.display = 'none';
+  } else {
+    document.getElementById('payLayer').style.display = 'none';
+  }
 };
 
 document.getElementById('paidBtn').onclick = function () {
@@ -255,7 +463,61 @@ if (!SHOP) {
     if (err) { fail(err); return; }
     DATA = { menu: r.menu };
     PAYQR = r.payqr || '';
+    PAYQR_ALI = r.payqr_alipay || '';
+    PAYQR_WX = r.payqr_wechat || '';
+    PAYQR_ALI_T = r.payqr_alipay_text || '';
+    PAYQR_WX_T = r.payqr_wechat_text || '';
+    PAYQR_T = r.payqr_text || '';
+    GUEST_NEWEACH = (r.head_new_each !== false);
     render();
+    enterAsGuest();
+    // 2026-12-17：带着 &autopay=<付款链接> 从深链进来（自制浏览器里）→ 自动拉起微信/支付宝付款
+    if (AUTOPAY && window.DianCanBrowser && window.DianCanBrowser.openPay) {
+      try { setTimeout(function () { DianCanBrowser.openPay(AUTOPAY); }, 700); } catch (e) {}
+    }
+  });
+}
+// 2026-12-15：老板开了「自动人头号」→ 客人扫码进门领号；
+// 默认「每次扫码都是新号」（gid 存 sessionStorage —— 关了页面再扫 = 新号，同页面刷新不变）；
+// 老板没勾「每次都换新号」时用 localStorage（同一台手机当天同号）
+var GUEST_NEWEACH = true;
+function enterAsGuest() {
+  var gid = '';
+  var key = 'dcg_' + SHOP;
+  try {
+    if (GUEST_NEWEACH) gid = sessionStorage.getItem(key) || '';
+    else gid = localStorage.getItem(key + '_l') || '';
+  } catch (e) {}
+  if (!gid) {
+    gid = 'g' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    try {
+      if (GUEST_NEWEACH) sessionStorage.setItem(key, gid);
+      else localStorage.setItem(key + '_l', gid);
+    } catch (e) {}
+  }
+  MYGID = gid;
+  api('guest_enter', { gid: gid }, function (err, r) {
+    if (err || !r || !r.auto_head) return;
+    MYHEAD = r.head || 0;
+    if (!MYHEAD) return;
+    var hint = document.getElementById('hint');
+    if (hint) hint.textContent = hint.textContent.replace(/ · 你是 \d+ 号/g, '') + ' · 你是 ' + MYHEAD + ' 号';
+    var tb = document.getElementById('table');
+    if (!tb) return;
+    if (r.table && !tb.value) tb.value = r.table;
+    // 2026-12-15：客人也可以自己填「我坐几号桌」→ 写进 heads（老板端头号列表会跟着显示）
+    tb.placeholder = '填你坐的桌号（老板能看到）';
+    if (!tb._ghook) {
+      tb._ghook = 1;
+      tb.addEventListener('change', function () {
+        if (!MYHEAD || !MYGID) return;
+        var v = tb.value.trim();
+        api('guest_settable', { gid: MYGID, table: v }, function (err2, r2) {
+          if (err2) return;
+          toast(r2 && r2.table ? ('已记下：' + MYHEAD + ' 号坐 ' + r2.table) : ('已清除 ' + MYHEAD + ' 号的桌号'));
+        });
+      });
+    }
   });
 }
 </script>
