@@ -62,7 +62,20 @@ ol{text-align:left;color:#555;font-size:14px;line-height:2;margin:8px 12px 0;pad
   var toastEl = document.getElementById('toast');
   var tt = null;
   function toast(s) { toastEl.textContent = s; toastEl.style.display = 'block'; if (tt) clearTimeout(tt); tt = setTimeout(function () { toastEl.style.display = 'none'; }, 4000); }
-  if (!t) { document.getElementById('ttl').textContent = '链接不完整'; return; }
+  if (!t) {
+    // 2026-12-17 下午：点「付款」进桥页时收款码文本可能没解出来（微信商家码）→ 用图兜底：展示码 + 长按识别指引
+    if (img) {
+      document.getElementById('ttl').textContent = '扫码付款';
+      document.getElementById('sub').textContent = '长按下面收款码 → 点「识别图中二维码」→ 直接付款';
+      document.getElementById('go').style.display = 'none';
+      document.getElementById('hint').style.display = 'none';
+      document.getElementById('qr').src = img;
+      document.getElementById('saveBtn').href = img;
+      document.getElementById('wxbox').style.display = 'block';
+      return;
+    }
+    document.getElementById('ttl').textContent = '链接不完整'; return;
+  }
   go.href = t;
   var isAli = /qr\.alipay\.com|alipays?[:]/i.test(t);
   var isWxp = /^wxp:|^weixin:/i.test(t);
