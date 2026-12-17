@@ -10336,7 +10336,7 @@ function renderLogin() {
 
 function renderHome() {
   var dir = location.href.replace(/[^/]*(\?.*)?$/, '');
-  var url = dir + 'menu.html?s=' + S.shop + '&v=1217h';
+  var url = dir + 'menu.html?s=' + S.shop + '&v=1217i';
   document.getElementById('app').innerHTML =
     '<div class="appbar">' +
       '<div><div class="ab-t">扫码点餐 · 老板端</div><div class="ab-s">' + esc(S.name) + '</div></div>' +
@@ -10381,7 +10381,7 @@ function renderHome() {
     '<div class="card" id="alertCard" style="display:none"><h2>🔔 今日提醒</h2><div id="alertBox"></div></div>' +
     '<div class="card"><h2>📊 周边同类对比</h2>' +
     '<div id="areaBox"><p class="muted">加载中…</p></div></div>' +
-    '<div class="card"><h2>💳 收款码（支付宝 / 微信）</h2>' +
+    '<div class="card"><h2>💳 收款码（支付宝 / 微信经营码）</h2>' +
     '<p class="muted" id="qrInfo">加载中…</p>' +
     '<div style="display:flex;gap:10px;margin-top:10px">' +
     '<div style="flex:1;text-align:center">' +
@@ -10391,10 +10391,10 @@ function renderHome() {
     '</div>' +
     '<div style="flex:1;text-align:center">' +
     '<img id="qrPreviewWx" alt="微信收款码" style="display:none;width:100%;max-width:150px;height:150px;object-fit:contain;border-radius:10px;background:#f7f7f7;margin:0 auto 8px">' +
-    '<button class="btn" id="qrUpWx" style="background:#07c160;margin-top:0">上传微信码</button>' +
+    '<button class="btn" id="qrUpWx" style="background:#07c160;margin-top:0">上传微信经营码</button>' +
     '<button class="btn gray" id="qrDelWx" style="display:none;margin-top:6px">删除微信码</button>' +
     '</div></div>' +
-    '<p class="muted" style="font-size:12px;margin-top:10px;line-height:1.7">两个码都传上：顾客点下单后会先选「支付宝 / 微信」，再显示对应的码。只传一个也能用。不传：顾客下单时不会出现扫码付款这一步。</p>' +
+    '<p class="muted" style="font-size:12px;margin-top:10px;line-height:1.7">两个码都传上：顾客点下单后会先选「支付宝 / 微信」，再显示对应的码。只传一个也能用。不传：顾客下单时不会出现扫码付款这一步。微信只传「经营收款码」，个人收款码不行。</p>' +
     '</div>' +
     '<div class="card"><h2>⭐ 会员状态</h2>' +
     '<p class="muted" id="subInfo">加载中…</p>' +
@@ -10796,25 +10796,33 @@ function pickQr(kind) {
       // （支付宝码是 https 链接 / 微信码是 wxp://）→ 客人端点「点我自动识别付款」直接跳
       var im = new Image();
       function doUpload(qt) {
+        if (kind === 'wechat') {
+          if (qt && /^wxp:\/\/f2f/i.test(qt)) { toast('这是微信个人收款码，不行的：只能上传微信经营收款码'); return; }
+          if (!(qt && /^wxp:\/\/wbf2f/i.test(qt)) && !confirm('微信只能上传「经营收款码」（个人收款码不行）。确定这张是经营收款码吗？')) return;
+        }
         toast('正在上传…', true);
         api('qr_save', { img: dataUrl, kind: kind || '', qrtext: qt || '' }, function (err) {
           document.getElementById('toast').style.display = 'none';
           if (err) { toast('上传失败：' + err); return; }
-          toast((kind === 'alipay' ? '支付宝' : kind === 'wechat' ? '微信' : '') + '收款码已上传');
+          toast(kind === 'alipay' ? '支付宝收款码已上传' : kind === 'wechat' ? '微信经营码已上传' : '收款码已上传');
           loadQr();
         });
       }
       im.onload = function () {
         var qt = '';
         try {
-          var cv = document.createElement('canvas');
-          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-          var c2 = cv.getContext('2d');
-          c2.drawImage(im, 0, 0);
-          var idata = c2.getImageData(0, 0, cv.width, cv.height);
           if (window.jsQR) {
-            var res = jsQR(idata.data, cv.width, cv.height);
-            if (res && res.data) qt = String(res.data).slice(0, 300);
+            var scs = [1, 0.6, 0.4, 0.25];
+            for (var si = 0; si < scs.length && !qt; si++) {
+              var cv = document.createElement('canvas');
+              cv.width = Math.max(1, Math.round(im.naturalWidth * scs[si]));
+              cv.height = Math.max(1, Math.round(im.naturalHeight * scs[si]));
+              var c2 = cv.getContext('2d');
+              c2.drawImage(im, 0, 0, cv.width, cv.height);
+              var idata = c2.getImageData(0, 0, cv.width, cv.height);
+              var res = jsQR(idata.data, cv.width, cv.height);
+              if (res && res.data) qt = String(res.data).slice(0, 300);
+            }
           }
         } catch (e) {}
         doUpload(qt);
