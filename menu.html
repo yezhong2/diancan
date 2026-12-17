@@ -64,7 +64,7 @@ header p{font-size:12px;opacity:.85;margin-top:4px}
       <div id="payWay" style="font-size:17px;font-weight:600;color:#222">扫码付款</div>
       <div id="payAmt2" style="font-size:30px;color:#e8611c;font-weight:800;margin:8px 0 4px">￥0</div>
       <img id="payQrImg" alt="收款码" style="width:250px;height:250px;max-width:72vw;max-height:72vw;object-fit:contain;margin:6px auto 4px;display:block;border-radius:10px">
-      <div id="payHint2" style="font-size:15px;font-weight:800;color:#c2410c;background:#fff3e0;border:2px dashed #f59e0b;border-radius:12px;padding:9px 8px;line-height:1.6;margin-top:8px">👇 最方便：长按上面的收款码 → 点「识别图中二维码」→ 直接付款</div>
+      <div id="payHint2" style="font-size:15px;font-weight:800;color:#c2410c;background:#fff3e0;border:2px dashed #f59e0b;border-radius:12px;padding:9px 8px;line-height:1.6;margin-top:8px">长按后点付款</div>
       <button id="payGoBtn" style="display:none;width:100%;border:0;border-radius:24px;padding:14px;margin-top:10px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">付款</button>
       <button id="paidBtn" style="width:100%;border:0;border-radius:24px;padding:14px;margin-top:14px;background:#e8611c;color:#fff;font-size:16px;font-weight:600">我已付款</button>
       <button id="backPayBtn" style="width:100%;border:0;background:none;color:#e8611c;font-size:13px;margin-top:10px;padding:6px">换支付宝 / 微信</button>
@@ -256,8 +256,8 @@ function showPayQr(title, url, text) {
   document.getElementById('payWay').textContent = title;
   document.getElementById('payQrImg').src = url;
   CUR_QR_TEXT = text || '';
-  // 2026-12-17 晚：只要收款码图在就显示「点我自动识别付款」按钮（文本没解出来时点了教他长按，不再直接把按钮藏没）
-  document.getElementById('payGoBtn').style.display = (CUR_QR_TEXT || url) ? 'block' : 'none';
+  // 2026-12-17 晚 3：微信付款不要「付款」按钮（提示长按后点付款就行）；支付宝暂时保留按钮
+  document.getElementById('payGoBtn').style.display = (title === '支付宝付款' && (CUR_QR_TEXT || url)) ? 'block' : 'none';
   document.getElementById('payStep1').style.display = 'none';
   document.getElementById('payStep2').style.display = 'block';
 }
@@ -269,7 +269,7 @@ function payBridgeUrl(t) {
     var qi = document.getElementById('payQrImg');
     if (qi && qi.src) u += '&img=' + encodeURIComponent(qi.src);
   } catch (e) {}
-  return u + '&v=1217g';
+  return u + '&v=1217h';
 }
 // 2026-12-17 下午：点「付款」→ 直接进蓝色链接（桥页 paylink.html），客人在那一页照指引操作
 document.getElementById('payGoBtn').onclick = function () {
