@@ -129,6 +129,8 @@ function renderPanel() {
     '<option value="new">按时间：新→旧</option>' +
     '<option value="old">按时间：旧→新</option>' +
     '<option value="dev">按同设备家数：多→少</option>' +
+    '<option value="days">按剩余天数：少→多</option>' +
+    '<option value="days_hi">按剩余天数：多→少</option>' +
     '</select></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
     '<span class="muted" style="font-size:12px" id="shopSelInfo">没选</span>' +
@@ -341,7 +343,7 @@ function renderShopList() {
   var q = (document.getElementById('shopSearch') || {}).value || '';
   q = q.trim().toLowerCase();
   var list = SHOP_DATA.filter(function (x) { return shopMatch(x, q); });
-  // 2026-12-15：排序 —— 按时间（新→旧 / 旧→新）/ 按同设备家数（多→少）
+  // 2026-12-15：排序 —— 按时间（新→旧 / 旧→新）/ 按同设备家数（多→少）/ 按剩余天数（2026-12-18 加）
   var sortMode = (document.getElementById('shopSort') || {}).value || 'new';
   list = list.slice();
   if (sortMode === 'old') {
@@ -351,6 +353,18 @@ function renderShopList() {
       var da = a.device ? (devCount[a.device] || 0) : 0;
       var db = b.device ? (devCount[b.device] || 0) : 0;
       if (db !== da) return db - da;
+      return (b.created || 0) - (a.created || 0);
+    });
+  } else if (sortMode === 'days' || sortMode === 'days_hi') {
+    // 2026-12-18：按剩余天数排序（days 是服务端算好的，过期的是负数）
+    list.sort(function (a, b) {
+      var da = a.days == null ? 0 : a.days;
+      var db = b.days == null ? 0 : b.days;
+      if (sortMode === 'days_hi') {
+        if (db !== da) return db - da;
+      } else {
+        if (da !== db) return da - db;
+      }
       return (b.created || 0) - (a.created || 0);
     });
   } else {
