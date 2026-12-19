@@ -181,7 +181,15 @@ function renderPanel() {
 
     '<div class="card"><h2 onclick="toggleSec(&quot;promoSec&quot;)" style="cursor:pointer;display:flex;justify-content:space-between">推广员结算 <span id="promoSecTag" style="font-size:13px;color:#999">收起</span></h2>' +
     '<div id="promoSec">' +
-    '<p class="muted" style="margin-bottom:10px">按待结算金额排序，转了账点「已结算」；「联系」可以直接给他发消息</p>' +
+    '<p class="muted" style="margin-bottom:10px">转了账点「已结算」；「联系」可以直接给他发消息</p>' +
+    // 2026-12-19：推广员列表加排序（按推广家数 / 待结算 / 累计金额）
+    '<div class="row" style="display:flex;gap:8px;margin-bottom:8px">' +
+    '<select id="promoSort" onchange="renderPromoList()" style="flex:1;border:1px solid #ddd;border-radius:8px;padding:10px 6px;font-size:12px;background:#fff;outline:none">' +
+    '<option value="pending">按待结算金额：多→少</option>' +
+    '<option value="count">按推广家数：多→少</option>' +
+    '<option value="count_lo">按推广家数：少→多</option>' +
+    '<option value="earned">按累计金额：多→少</option>' +
+    '</select></div>' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="muted" style="font-size:12px" id="promoSelInfo">没选</span><span class="muted" style="font-size:12px;text-decoration:underline" onclick="selAllPromos()">全选 / 取消全选</span></div>' +
     '<div id="promoList" class="scrollbox"><p class="muted">加载中…</p></div>' +
     '<button class="btn ghost" id="batchPromoContact" style="margin-top:8px">📨 联系勾选的推广员（群发一条消息）</button>' +
@@ -234,8 +242,20 @@ function renderPromoList() {
   var box = document.getElementById('promoList');
   if (!box) return;
   if (!PROMO_DATA.length) { box.innerHTML = '<p class="muted">还没有推广员</p>'; updPromoSel(); return; }
+  // 2026-12-19：排序可切 —— 待结算金额（服务端默认）/ 推广家数 / 累计金额
+  var sortMode = (document.getElementById('promoSort') || {}).value || 'pending';
+  var list = PROMO_DATA.slice();
+  if (sortMode === 'count') {
+    list.sort(function (a, b) { return (b.count || 0) - (a.count || 0) || (b.apply_at || 0) - (a.apply_at || 0); });
+  } else if (sortMode === 'count_lo') {
+    list.sort(function (a, b) { return (a.count || 0) - (b.count || 0) || (b.apply_at || 0) - (a.apply_at || 0); });
+  } else if (sortMode === 'earned') {
+    list.sort(function (a, b) { return (b.earned || 0) - (a.earned || 0) || (b.apply_at || 0) - (a.apply_at || 0); });
+  } else {
+    list.sort(function (a, b) { return (b.pending || 0) - (a.pending || 0) || (b.apply_at || 0) - (a.apply_at || 0); });
+  }
   var html = '';
-  PROMO_DATA.forEach(function (x) {
+  list.forEach(function (x) {
     var ck = PROMO_SEL[x.code] ? ' checked' : '';
     html += '<div style="padding:10px 0;border-bottom:1px solid #f4f4f4;font-size:14px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
