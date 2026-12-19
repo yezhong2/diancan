@@ -184,6 +184,8 @@ function renderPanel() {
     '<p class="muted" style="margin-bottom:10px">转了账点「已结算」；「联系」可以直接给他发消息</p>' +
     // 2026-12-19：推广员列表加排序（按推广家数 / 待结算 / 累计金额）
     '<div class="row" style="display:flex;gap:8px;margin-bottom:8px">' +
+    // 2026-12-20：推广员列表加搜索（称呼 / 推广码）+ 排序
+    '<input type="text" id="promoSearch" placeholder="搜称呼 / 推广码" oninput="renderPromoList()" style="flex:1;width:auto">' +
     '<select id="promoSort" onchange="renderPromoList()" style="flex:1;border:1px solid #ddd;border-radius:8px;padding:10px 6px;font-size:12px;background:#fff;outline:none">' +
     '<option value="pending">按待结算金额：多→少</option>' +
     '<option value="count">按推广家数：多→少</option>' +
@@ -238,13 +240,20 @@ function loadPromoList() {
     renderPromoList();
   });
 }
+function promoMatch(x, q) {
+  if (!q) return true;
+  return (x.name || '').toLowerCase().indexOf(q) >= 0 ||
+         (x.code || '').toLowerCase().indexOf(q) >= 0;
+}
 function renderPromoList() {
   var box = document.getElementById('promoList');
   if (!box) return;
-  if (!PROMO_DATA.length) { box.innerHTML = '<p class="muted">还没有推广员</p>'; updPromoSel(); return; }
+  var q = (document.getElementById('promoSearch') || {}).value || '';
+  q = q.trim().toLowerCase();
+  var list = PROMO_DATA.filter(function (x) { return promoMatch(x, q); });
+  if (!list.length) { box.innerHTML = '<p class="muted">' + (PROMO_DATA.length ? '没搜到' : '还没有推广员') + '</p>'; updPromoSel(); return; }
   // 2026-12-19：排序可切 —— 待结算金额（服务端默认）/ 推广家数 / 累计金额
   var sortMode = (document.getElementById('promoSort') || {}).value || 'pending';
-  var list = PROMO_DATA.slice();
   if (sortMode === 'count') {
     list.sort(function (a, b) { return (b.count || 0) - (a.count || 0) || (b.apply_at || 0) - (a.apply_at || 0); });
   } else if (sortMode === 'count_lo') {
@@ -277,8 +286,11 @@ function renderPromoList() {
 }
 function selPromo(code, on) { if (on) PROMO_SEL[code] = 1; else delete PROMO_SEL[code]; updPromoSel(); }
 function selAllPromos() {
-  var allOn = PROMO_DATA.length && PROMO_DATA.every(function (x) { return PROMO_SEL[x.code]; });
-  PROMO_DATA.forEach(function (x) { if (allOn) delete PROMO_SEL[x.code]; else PROMO_SEL[x.code] = 1; });
+  var q = (document.getElementById('promoSearch') || {}).value || '';
+  q = q.trim().toLowerCase();
+  var list = PROMO_DATA.filter(function (x) { return promoMatch(x, q); });
+  var allOn = list.length && list.every(function (x) { return PROMO_SEL[x.code]; });
+  list.forEach(function (x) { if (allOn) delete PROMO_SEL[x.code]; else PROMO_SEL[x.code] = 1; });
   renderPromoList();
 }
 function updPromoSel() {
