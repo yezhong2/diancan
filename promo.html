@@ -29,7 +29,7 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
 <div style="padding:0 0 10px;text-align:right"><a href="download2.html" style="display:inline-block;background:#fff3e9;color:#e8611c;border-radius:20px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none">📥 下载 App</a></div>
 <div class="hero">
   <h1>推广赚钱</h1>
-  <p>把海报发到本地群 / 小红书 / 抖音：有老板通过你的链接开通，你拿约 <b id="hFirstAmt">10</b> 元，续费再拿 <b id="hRenewPct">20</b>%</p>
+  <p>把海报发到本地群 / 小红书 / 抖音：有人通过你的链接开通，你拿约 <b id="hFirstAmt">10</b> 元，续费再拿 <b id="hRenewPct">20</b>%</p>
 </div>
 
 <div class="card" id="announceBox" style="display:none;border-left:4px solid #e8611c">
@@ -42,7 +42,7 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
 <div class="card" id="ruleCard">
   <p style="font-weight:600;margin-bottom:8px">💰 怎么算钱</p>
   <div class="rule">
-    · 有老板<b>首月</b>付费：你拿 <b id="rFirst">50%</b>（约 <b id="rFirstAmt">10</b> 元）<br>
+    · 对方<b>首月</b>付费：你拿 <b id="rFirst">50%</b>（约 <b id="rFirstAmt">10</b> 元）<br>
     · 之后每次<b>续费</b>：你拿 <b id="rRenew">20%</b>（约 <b id="rRenewAmt">4</b> 元）<br>
     · 累计满 <b id="rMin">100</b> 元可申请结算（可累计，不用一次凑满），审核后转账<br>
     · 同一台手机只能有一个推广码，不能推自己
@@ -57,21 +57,19 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
 <div class="card" id="codeCard" style="display:none">
   <p style="font-weight:600;text-align:center;margin-bottom:6px">我的推广码</p>
   <p id="myCode" style="text-align:center;font-size:28px;font-weight:800;color:#e8611c;letter-spacing:2px;margin:2px 0 6px"></p>
-  <p style="font-size:13px;color:#e8611c;font-weight:600;text-align:center;line-height:1.7;margin-bottom:10px">有老板想试，就把下面这条链接发给他<br>他点开建店，佣金自动记到你名下</p>
+  <p style="font-size:13px;color:#e8611c;font-weight:600;text-align:center;line-height:1.7;margin-bottom:10px">别人通过你的推广链接建店，佣金自动记到你名下</p>
   <button class="btn ghost" id="setNameBtn">设置我的称呼（选填）</button>
   <button class="btn ghost" id="contactBtn" style="margin-top:8px">联系管理员</button>
-  <p style="font-weight:600;text-align:center;margin:14px 0 8px">把链接发给想开店的老板</p>
   <button class="btn ghost" id="copyBtn">复制推广链接</button>
-  <p class="muted" style="font-size:12px;text-align:center;margin-top:8px;line-height:1.7">老板点开链接建店，码会自动带上——不用他手动填</p>
+  <p class="muted" style="font-size:12px;text-align:center;margin-top:8px;line-height:1.7">点开链接建店，推广码会自动带上——不用手动填</p>
 </div>
 
 <div class="card" id="kitCard" style="display:none">
   <p style="font-weight:600;margin-bottom:8px">📣 怎么推广</p>
   <div class="rule" style="margin-bottom:14px">
-    ① 下面生成海报、复制一条文案<br>
+    ① 下面生成海报（海报上有你的专属二维码）、复制一条文案<br>
     ② 发到本地群 / 同城群 / 朋友圈 / 小红书 / 抖音 / 贴吧<br>
-    ③ 有老板私信你，再把推广链接发他；他建店付费后佣金自动记到你名下<br>
-    · 小红书、抖音别直接贴链接：发海报图 + 文案，容易被限流删帖
+    ③ 有人扫码建店付费，佣金自动记到你名下
   </div>
   <p style="font-weight:600;margin-bottom:8px">推广素材（全网发 / 线下发）</p>
   <button class="btn" id="posterBtn">生成推广海报（发朋友圈/抖音/小红书）</button>
@@ -269,7 +267,7 @@ document.getElementById('genBtn').onclick = function () {
     localStorage.setItem('dc_promo', CODE);
     var _a = (Number(CFG.price) || 19.9) * (Number(CFG.commission_first) || 50) / 100;
     var _r = Number(CFG.commission_renew) || 20;
-    toast('推广码：' + CODE + '<br>把海报发到本地群 / 小红书 / 抖音：有老板开通你拿约 ' + _a.toFixed(0) + ' 元<br>续费再拿 ' + _r + '%（每 ' + (CFG.settle_min || 100) + ' 元可申请结算）', true);
+    toast('推广码：' + CODE + '<br>把海报发到本地群 / 小红书 / 抖音：有人开通你拿约 ' + _a.toFixed(0) + ' 元<br>续费再拿 ' + _r + '%（每 ' + (CFG.settle_min || 100) + ' 元可申请结算）', true);
     setTimeout(function () { document.getElementById('toast').style.display = 'none'; }, 6000);
     render();
   });
@@ -281,7 +279,7 @@ document.getElementById('copyBtn').onclick = function () {
   var link = 'https://yezhong2.github.io/diancan/' + _mkLink(CODE);
   var i = document.createElement('textarea');
   i.value = link; document.body.appendChild(i); i.select();
-  try { document.execCommand('copy'); toast('推广链接已复制，发给老板就行'); } catch (e) { toast('长按这条链接复制：' + link); }
+  try { document.execCommand('copy'); toast('推广链接已复制'); } catch (e) { toast('长按这条链接复制：' + link); }
   document.body.removeChild(i);
 };
 
