@@ -29,7 +29,7 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
 <div style="padding:0 0 10px;text-align:right"><a href="download2.html" style="display:inline-block;background:#fff3e9;color:#e8611c;border-radius:20px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none">📥 下载 App</a></div>
 <div class="hero">
   <h1>推广赚钱</h1>
-  <p>把海报发到本地群 / 小红书 / 抖音：有人扫码开通，你拿约 <b id="hFirstAmt">10</b> 元，续费再拿 <b id="hRenewPct">20</b>%</p>
+  <p>把海报发到微信群 / 朋友圈 / 线下：有人扫码开通，你拿约 <b id="hFirstAmt">10</b> 元，续费再拿 <b id="hRenewPct">20</b>%</p>
 </div>
 
 <div class="card" id="announceBox" style="display:none;border-left:4px solid #e8611c">
@@ -50,7 +50,7 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
 </div>
 
 <div class="card" id="genCard">
-  <p class="muted">还没有推广码？免费生成一个（10 秒），生成后把海报发到本地群 / 小红书 / 抖音就能赚佣金</p>
+  <p class="muted">还没有推广码？免费生成一个（10 秒），生成后把海报发到微信群 / 朋友圈 / 线下就能赚佣金</p>
   <button class="btn" id="genBtn">生成我的推广码</button>
 </div>
 
@@ -67,12 +67,14 @@ body{font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;bac
 <div class="card" id="kitCard" style="display:none">
   <p style="font-weight:600;margin-bottom:8px">📣 怎么推广</p>
   <div class="rule" style="margin-bottom:14px">
-    ① 下面生成海报（海报上有你的专属二维码）、复制一条文案<br>
-    ② 发到本地群 / 同城群 / 朋友圈 / 小红书 / 抖音 / 贴吧<br>
-    ③ 有人扫码建店付费，佣金自动记到你名下
+    ① 生成海报（带你的专属二维码）+ 复制一条文案<br>
+    ② 二维码海报只发：微信群 / 同城群 / 朋友圈 / 线下<br>
+    ③ 抖音、小红书禁止出现二维码（会被判「站外引流」：限流、删内容甚至封号）——要发就发下面的「无码海报」<br>
+    ④ 有人扫码建店付费，佣金自动记到你名下
   </div>
   <p style="font-weight:600;margin-bottom:8px">推广素材（全网发 / 线下发）</p>
-  <button class="btn" id="posterBtn">生成推广海报（发朋友圈/抖音/小红书）</button>
+  <button class="btn" id="posterBtn">生成推广海报（带二维码 · 发微信群/朋友圈/线下）</button>
+  <button class="btn ghost" id="posterBtnNoQr" style="margin-top:8px">生成无码海报（发抖音/小红书）</button>
   <button class="btn ghost" id="cardBtn">生成打印小卡片（A4 一页 10 张）</button>
   <div id="posterBox" style="display:none;margin-top:12px;text-align:center">
     <img id="posterImg" style="max-width:100%;border-radius:12px">
@@ -267,7 +269,7 @@ document.getElementById('genBtn').onclick = function () {
     localStorage.setItem('dc_promo', CODE);
     var _a = (Number(CFG.price) || 19.9) * (Number(CFG.commission_first) || 50) / 100;
     var _r = Number(CFG.commission_renew) || 20;
-    toast('推广码：' + CODE + '<br>把海报发到本地群 / 小红书 / 抖音：有人开通你拿约 ' + _a.toFixed(0) + ' 元<br>续费再拿 ' + _r + '%（每 ' + (CFG.settle_min || 100) + ' 元可申请结算）', true);
+    toast('推广码：' + CODE + '<br>把海报发到微信群 / 朋友圈：有人开通你拿约 ' + _a.toFixed(0) + ' 元<br>续费再拿 ' + _r + '%（每 ' + (CFG.settle_min || 100) + ' 元可申请结算）', true);
     setTimeout(function () { document.getElementById('toast').style.display = 'none'; }, 6000);
     render();
   });
@@ -441,6 +443,45 @@ function drawPoster(qrImg) {
   g.fillText('扫码点餐 · 小店专用', W / 2, H - 46);
   return cv;
 }
+// 2026-12-20：无码海报 —— 抖音/小红书看到二维码就判站外引流，用这张（引导评论区/私信）
+function drawPosterNoQr() {
+  var W = 750, H = 1200;
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#e8611c'); gr.addColorStop(1, '#ff9a4d');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.fillStyle = '#fff';
+  g.font = 'bold 76px sans-serif';
+  g.fillText('扫码点餐', W / 2, 150);
+  g.font = '28px sans-serif';
+  g.fillText('拍一张菜单照片，自动生成点餐码', W / 2, 205);
+  g.font = '28px sans-serif';
+  g.fillStyle = 'rgba(255,255,255,.95)';
+  g.fillText('✓ 拍菜单自动识别', W / 2, 290);
+  g.fillText('✓ 每桌专属点餐码', W / 2, 340);
+  g.fillText('✓ 订单实时看', W / 2, 390);
+  g.fillStyle = '#fff';
+  _rr(g, 75, 450, 600, 420, 30);
+  g.fill();
+  g.fillStyle = '#e8611c';
+  g.font = 'bold 64px sans-serif';
+  g.fillText('想试试？', W / 2, 560);
+  g.font = 'bold 44px sans-serif';
+  g.fillText('评论区扣「点餐」', W / 2, 660);
+  g.font = '36px sans-serif';
+  g.fillText('或直接私信我', W / 2, 740);
+  g.fillStyle = '#fff';
+  g.font = 'bold 42px sans-serif';
+  g.fillText('19.9 元/月', W / 2, 970);
+  g.font = '26px sans-serif';
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  g.fillText('新店免费试用 7 天', W / 2, 1030);
+  g.font = '22px sans-serif';
+  g.fillText('扫码点餐 · 小店专用', W / 2, H - 46);
+  return cv;
+}
 function drawCardA4(qrImg) {
   var W = 2480, H = 3508;
   var cv = document.createElement('canvas');
@@ -498,10 +539,13 @@ document.getElementById('posterDl').onclick = function (e) {
     toast('正在保存到相册…');
   }
 };
+document.getElementById('posterBtnNoQr').onclick = function () {
+  showPoster(drawPosterNoQr(), '扫码点餐_无码海报.png');
+};
 document.getElementById('posterBtn').onclick = function () {
   var b = this; b.disabled = true; b.textContent = '生成中…';
   _qrImage(_shareLink(), 600).then(function (q) {
-    b.disabled = false; b.textContent = '生成推广海报（发朋友圈/抖音/小红书）';
+    b.disabled = false; b.textContent = '生成推广海报（带二维码 · 发微信群/朋友圈/线下）';
     showPoster(drawPoster(q), '扫码点餐_推广海报.png');
     if (!q) toast('二维码没加载出来（检查网络），图片已生成但没有码');
   });
@@ -530,7 +574,7 @@ document.getElementById('copyGroup').onclick = function () {
   copyText('🍜 扫码点餐，开店的老板可以试试\n拍张菜单照片就自动生成点餐码，每桌一个码，客人扫码点菜，手机直接看订单。\n19.9 元/月，新店免费试用 7 天：' + link);
 };
 document.getElementById('copyDy').onclick = function () {
-  copyText('开小餐馆的老板，点餐还在用纸笔吗？\n拍一张菜单照片，10 秒生成你的扫码点餐码。\n每桌一个专属二维码，客人扫码点菜，订单直接响在手机上。\n19.9 元一个月，新店先免费试用 7 天。\n想试的老板私信「点餐」～');
+  copyText('开小餐馆的老板，点餐还在用纸笔吗？\n拍一张菜单照片，10 秒生成你的扫码点餐码。\n每桌一个专属点餐码，客人扫码点菜，订单直接响在手机上。\n19.9 元一个月，新店先免费试用 7 天。\n想试的老板私信「点餐」～');
 };
 
 // 2026-12-14：推广员公告（管理后台可勾选显示/隐藏）
