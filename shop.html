@@ -10285,6 +10285,7 @@ function renderCreate() {
     ((REF || REF_LS) ? '<div class="row"><div class="lbl" style="color:#e8611c">✓ 朋友邀请你来的，建店多送 30 天</div></div>' : '') +
     '<button class="btn" id="createBtn">建店</button>' +
     '<button class="btn gray" id="loginBtn" style="margin-top:10px">换手机了？用店号和密码登录</button>' +
+    '<p style="text-align:center;margin-top:14px;font-size:12px;color:#888;line-height:1.7">使用即表示您已阅读并同意 <a href="privacy.html" style="color:#e8611c">《隐私政策》</a></p>' +
     '<a href="promo.html" style="display:block;text-align:center;margin-top:14px;color:#e8611c;font-size:14px;text-decoration:none">💰 不想开店？点这里推广赚钱</a></div>';
   document.getElementById('createBtn').onclick = function () {
     var name = document.getElementById('shopname').value.trim();
@@ -10308,7 +10309,8 @@ function renderLogin() {
     '<div class="row"><div class="lbl">店号</div><input type="text" id="loginShop" placeholder="8 位店号，例如 y4jv49bo" maxlength="12"></div>' +
     '<div class="row"><div class="lbl">密码</div><input type="text" id="loginToken" placeholder="16 位密码" maxlength="24"></div>' +
     '<button class="btn" id="doLogin">登录</button>' +
-    '<button class="btn gray" id="backBtn2" style="margin-top:10px">返回</button></div>';
+    '<button class="btn gray" id="backBtn2" style="margin-top:10px">返回</button>' +
+    '<p style="text-align:center;margin-top:14px;font-size:12px;color:#888;line-height:1.7">登录即表示您已阅读并同意 <a href="privacy.html" style="color:#e8611c">《隐私政策》</a></p></div>';
   document.getElementById('backBtn2').onclick = render;
   document.getElementById('doLogin').onclick = function () {
     var s = document.getElementById('loginShop').value.trim().toLowerCase();
